@@ -1,16 +1,22 @@
 import { Alert, Badge, Card, Icon, PageHeader } from "@/components/ui";
 import { InlineForm } from "@/components/inline-form";
-import { requestPlanChangeAction } from "@/app/app/planos/actions";
+import { requestPlanChangeAction, startCheckoutAction } from "@/app/app/planos/actions";
 import { requireApp } from "@/lib/access";
 import { one, rows } from "@/lib/db";
 import { brl, dateBR } from "@/lib/format";
+import { mercadoPagoConfigured, webhookSecretConfigured } from "@/lib/mercadopago";
 import { FEATURE_LABEL, PLAN_LABEL, SUBSCRIPTION_LABEL, type Feature } from "@/lib/permissions";
 import type { Plan, PlanCode } from "@/lib/types";
 
 export default async function PlanosAssinaturaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ recurso?: string; solicitado?: string }>;
+  searchParams: Promise<{
+    recurso?: string;
+    solicitado?: string;
+    pagamento?: string;
+    erro?: string;
+  }>;
 }) {
   const session = await requireApp();
   const params = await searchParams;
@@ -22,7 +28,7 @@ export default async function PlanosAssinaturaPage({
     [session.tenant.id],
   );
 
-  const paymentConfigured = Boolean(process.env.PAYMENT_WEBHOOK_SECRET);
+  const checkoutReady = mercadoPagoConfigured() && webhookSecretConfigured();
 
   return (
     <>
@@ -36,6 +42,48 @@ export default async function PlanosAssinaturaPage({
           <Alert tone="warning">
             O módulo <strong>{FEATURE_LABEL[params.recurso as Feature] ?? params.recurso}</strong> não
             está incluído no seu plano atual. Compare os planos abaixo.
+          </Alert>
+        </div>
+      ) : null}
+
+      {params.pagamento === "sucesso" ? (
+        <div className="mb-4">
+          <Alert tone="success">
+            Pagamento enviado ao Mercado Pago. A liberação do plano acontece em alguns segundos,
+            quando a confirmação chega. Recarregue esta página se o plano ainda não mudou.
+          </Alert>
+        </div>
+      ) : null}
+
+      {params.pagamento === "pendente" ? (
+        <div className="mb-4">
+          <Alert tone="warning">
+            Pagamento pendente. O plano é liberado quando o Mercado Pago confirmar o pagamento.
+          </Alert>
+        </div>
+      ) : null}
+
+      {params.pagamento === "falha" ? (
+        <div className="mb-4">
+          <Alert tone="danger">
+            O pagamento não foi concluído. Nenhuma cobrança foi feita. Você pode tentar de novo.
+          </Alert>
+        </div>
+      ) : null}
+
+      {params.erro === "config" ? (
+        <div className="mb-4">
+          <Alert tone="warning">
+            O pagamento online ainda não está configurado. Use a solicitação de plano abaixo.
+          </Alert>
+        </div>
+      ) : null}
+
+      {params.erro === "provedor" ? (
+        <div className="mb-4">
+          <Alert tone="danger">
+            O Mercado Pago não respondeu. Tente de novo em alguns minutos. Se o erro continuar, fale
+            com o suporte.
           </Alert>
         </div>
       ) : null}
@@ -91,6 +139,15 @@ export default async function PlanosAssinaturaPage({
                   <p className="rounded-xl bg-canvas px-3 py-2 text-center text-xs text-muted">
                     Somente o proprietário pode solicitar a troca.
                   </p>
+                ) : checkoutReady ? (
+                  <InlineForm
+                    action={startCheckoutAction}
+                    fields={{ plan: plan.code }}
+                    label={`Assinar ${plan.name} · ${brl(plan.price_cents)}`}
+                    variant="primary"
+                    size="md"
+                    className="w-full [&>*]:w-full"
+                  />
                 ) : (
                   <InlineForm
                     action={requestPlanChangeAction}
@@ -114,21 +171,29 @@ export default async function PlanosAssinaturaPage({
         </h2>
         <ul className="mt-3 space-y-2 text-sm text-muted">
           <li>
-            O ServiFlow não registra pagamentos fictícios. A assinatura é confirmada por um provedor
-            de pagamentos através de webhook assinado.
+            O pagamento é feito no Mercado Pago, com cartão, Pix ou boleto. O ServiFlow não guarda
+            dados do seu cartão.
           </li>
           <li>
-            Situação atual do provedor:{" "}
-            {paymentConfigured ? (
-              <span className="text-success">webhook configurado</span>
+            O plano é liberado automaticamente quando o Mercado Pago confirma o pagamento.
+          </li>
+          <li>
+            Situação do provedor:{" "}
+            {checkoutReady ? (
+              <span className="text-success">Mercado Pago configurado</span>
             ) : (
-              <span className="text-warning">não configurado (variável PAYMENT_WEBHOOK_SECRET ausente)</span>
+              <span className="text-warning">
+                Mercado Pago não configurado (variáveis MERCADOPAGO_ACCESS_TOKEN e
+                MERCADOPAGO_WEBHOOK_SECRET ausentes)
+              </span>
             )}
             .
           </li>
           <li>
-            A ativação manual é feita pelo administrador da plataforma após a confirmação do
-            pagamento.
+            A vigência mostrada abaixo é a do pagamento confirmado mais recente.
+            {session.tenant.current_period_end
+              ? ` Ativo até ${dateBR(session.tenant.current_period_end)}.`
+              : " Nenhum pagamento confirmado ainda."}
           </li>
         </ul>
       </Card>

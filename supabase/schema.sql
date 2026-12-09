@@ -1,0 +1,191 @@
+-- ServiFlow schema (Postgres / Supabase)
+-- Run this file first in the Supabase SQL editor.
+
+
+create table if not exists _serviflow_meta (
+  key text primary key,
+  value text not null
+);
+
+create table if not exists plans (
+  code text primary key,
+  name text not null,
+  price_cents integer not null,
+  features jsonb not null default '[]'::jsonb,
+  sort integer not null default 0
+);
+
+create table if not exists tenants (
+  id uuid primary key,
+  name text not null,
+  slug text not null unique,
+  plan_code text not null default 'inicial',
+  subscription_status text not null default 'trialing'
+    check (subscription_status in ('trialing','active','past_due','canceled','suspended')),
+  trial_ends_at timestamptz,
+  current_period_end timestamptz,
+  phone text,
+  email text,
+  address text,
+  logo_url text,
+  business_hours text,
+  business_info text,
+  suspended_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists users (
+  id uuid primary key,
+  tenant_id uuid references tenants(id) on delete cascade,
+  name text not null,
+  email text not null,
+  password_hash text not null,
+  role text not null default 'member' check (role in ('owner','admin','member')),
+  is_platform_admin boolean not null default false,
+  created_at timestamptz not null default now(),
+  last_login_at timestamptz
+);
+create unique index if not exists users_email_key on users (lower(email));
+create index if not exists users_tenant_idx on users (tenant_id);
+
+create table if not exists sessions (
+  id uuid primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists password_resets (
+  id uuid primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists clients (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  name text not null,
+  phone text,
+  whatsapp text,
+  email text,
+  document text,
+  address text,
+  notes text,
+  created_at timestamptz not null default now()
+);
+create index if not exists clients_tenant_idx on clients (tenant_id, created_at desc);
+
+create table if not exists quotes (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  number text not null,
+  client_id uuid not null references clients(id) on delete cascade,
+  service_name text not null,
+  description text,
+  amount_cents integer not null default 0,
+  discount_cents integer not null default 0,
+  total_cents integer not null default 0,
+  status text not null default 'rascunho'
+    check (status in ('rascunho','enviado','aguardando','aprovado','recusado','expirado')),
+  valid_until date,
+  created_by uuid references users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists quotes_number_key on quotes (tenant_id, number);
+create index if not exists quotes_tenant_idx on quotes (tenant_id, created_at desc);
+
+create table if not exists services (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  client_id uuid not null references clients(id) on delete cascade,
+  quote_id uuid references quotes(id) on delete set null,
+  appointment_id uuid,
+  name text not null,
+  description text,
+  value_cents integer not null default 0,
+  status text not null default 'solicitado'
+    check (status in ('solicitado','orcamento_enviado','aprovado','agendado','em_andamento','concluido','cancelado')),
+  created_at timestamptz not null default now(),
+  completed_at timestamptz
+);
+create index if not exists services_tenant_idx on services (tenant_id, created_at desc);
+
+create table if not exists service_events (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  service_id uuid not null references services(id) on delete cascade,
+  from_status text,
+  to_status text not null,
+  note text,
+  created_by uuid references users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists appointments (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  client_id uuid not null references clients(id) on delete cascade,
+  service_id uuid references services(id) on delete set null,
+  title text not null,
+  address text,
+  assigned_to uuid references users(id) on delete set null,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  status text not null default 'agendado'
+    check (status in ('agendado','confirmado','concluido','cancelado')),
+  notes text,
+  created_at timestamptz not null default now()
+);
+create index if not exists appointments_tenant_idx on appointments (tenant_id, starts_at);
+
+create table if not exists finance_entries (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  type text not null check (type in ('receita','despesa')),
+  category text not null,
+  description text not null,
+  amount_cents integer not null,
+  due_date date,
+  paid_at timestamptz,
+  status text not null default 'pendente' check (status in ('pendente','pago')),
+  client_id uuid references clients(id) on delete set null,
+  service_id uuid references services(id) on delete set null,
+  created_by uuid references users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists finance_tenant_idx on finance_entries (tenant_id, created_at desc);
+
+create table if not exists activity_log (
+  id uuid primary key,
+  tenant_id uuid references tenants(id) on delete cascade,
+  user_id uuid references users(id) on delete set null,
+  action text not null,
+  entity text not null,
+  entity_id uuid,
+  detail text,
+  created_at timestamptz not null default now()
+);
+create index if not exists activity_tenant_idx on activity_log (tenant_id, created_at desc);
+
+create table if not exists subscription_events (
+  id uuid primary key,
+  tenant_id uuid references tenants(id) on delete cascade,
+  kind text not null,
+  plan_code text,
+  status text,
+  provider_ref text,
+  payload jsonb,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists webhook_events (
+  id text primary key,
+  provider text not null,
+  received_at timestamptz not null default now()
+);
+

@@ -1,0 +1,101 @@
+import { z } from "zod";
+
+export const nameField = z.string().trim().min(2, "Informe um nome com ao menos 2 caracteres.").max(120);
+export const emailField = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(5, "Informe um e-mail válido.")
+  .email("Informe um e-mail válido.");
+
+export const passwordField = z
+  .string()
+  .min(8, "A senha precisa ter ao menos 8 caracteres.")
+  .max(120);
+
+export const registerSchema = z.object({
+  company: z.string().trim().min(2, "Informe o nome da empresa.").max(120),
+  name: nameField,
+  email: emailField,
+  password: passwordField,
+});
+
+export const loginSchema = z.object({
+  email: emailField,
+  password: z.string().min(1, "Informe a senha."),
+});
+
+export const clientSchema = z.object({
+  name: nameField,
+  phone: z.string().trim().max(30).optional(),
+  whatsapp: z.string().trim().max(30).optional(),
+  email: z.union([z.literal(""), emailField]).optional(),
+  document: z.string().trim().max(30).optional(),
+  address: z.string().trim().max(240).optional(),
+  notes: z.string().trim().max(2000).optional(),
+});
+
+export const quoteSchema = z.object({
+  client_id: z.string().uuid("Selecione um cliente."),
+  service_name: z.string().trim().min(2, "Informe o serviço solicitado.").max(160),
+  description: z.string().trim().max(2000).optional(),
+  amount_cents: z.number().int().min(0, "Valor inválido."),
+  discount_cents: z.number().int().min(0, "Desconto inválido."),
+  valid_until: z.string().trim().optional(),
+  status: z.enum(["rascunho", "enviado", "aguardando", "aprovado", "recusado", "expirado"]),
+});
+
+export const appointmentSchema = z.object({
+  client_id: z.string().uuid("Selecione um cliente."),
+  service_id: z.string().uuid().or(z.literal("")).optional(),
+  title: z.string().trim().min(2, "Informe o título do agendamento.").max(160),
+  address: z.string().trim().max(240).optional(),
+  assigned_to: z.string().uuid().or(z.literal("")).optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe a data."),
+  start_time: z.string().regex(/^\d{2}:\d{2}$/, "Informe o horário de início."),
+  end_time: z.string().regex(/^\d{2}:\d{2}$/, "Informe o horário de término."),
+  status: z.enum(["agendado", "confirmado", "concluido", "cancelado"]),
+  notes: z.string().trim().max(2000).optional(),
+});
+
+export const financeSchema = z.object({
+  type: z.enum(["receita", "despesa"]),
+  category: z.string().trim().min(2, "Informe a categoria.").max(60),
+  description: z.string().trim().min(2, "Informe a descrição.").max(160),
+  amount_cents: z.number().int().positive("Informe um valor maior que zero."),
+  due_date: z.string().trim().optional(),
+  status: z.enum(["pendente", "pago"]),
+  client_id: z.string().uuid().or(z.literal("")).optional(),
+});
+
+export const settingsSchema = z.object({
+  name: z.string().trim().min(2, "Informe o nome da empresa.").max(120),
+  phone: z.string().trim().max(30).optional(),
+  email: z.union([z.literal(""), emailField]).optional(),
+  address: z.string().trim().max(240).optional(),
+  business_hours: z.string().trim().max(240).optional(),
+  business_info: z.string().trim().max(1000).optional(),
+  logo_url: z.union([z.literal(""), z.string().trim().url("Informe uma URL válida.")]).optional(),
+});
+
+export const teamMemberSchema = z.object({
+  name: nameField,
+  email: emailField,
+  password: passwordField,
+  role: z.enum(["admin", "member"]),
+});
+
+export type FormState = { error?: string; success?: string } | null;
+
+export function firstError(error: z.ZodError): string {
+  return error.issues[0]?.message ?? "Dados inválidos.";
+}
+
+/** Collects FormData into a plain object for zod. */
+export function formObject(formData: FormData): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of formData.entries()) {
+    if (typeof value === "string") out[key] = value;
+  }
+  return out;
+}

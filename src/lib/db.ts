@@ -1,0 +1,175 @@
+import "server-only";
+import path from "node:path";
+import { mkdir, writeFile } from "node:fs/promises";
+import { PLAN_SEED, SCHEMA_SQL } from "@/lib/schema";
+
+type Row = Record<string, unknown>;
+
+export interface DbDriver {
+  query<T = Row>(sql: string, params?: unknown[]): Promise<T[]>;
+  exec(sql: string): Promise<void>;
+}
+
+/** Bump this when SCHEMA_SQL changes. New statements must be additive (if not exists). */
+const SCHEMA_VERSION = "1";
+const LOCK_KEY = 9153301;
+
+const connectionString = (process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "").trim();
+const isProduction = process.env.NODE_ENV === "production";
+
+const globalForDb = globalThis as unknown as { __sfDb?: Promise<DbDriver> };
+
+function params(value: unknown[] = []): unknown[] {
+  return value;
+}
+
+/**
+ * Creates tables once and seeds the plans without overwriting prices that the
+ * platform administrator already changed.
+ */
+async function prepare(driver: DbDriver): Promise<void> {
+  let version: string | null = null;
+  try {
+    const meta = await driver.query<{ value: string }>(
+      "select value from _serviflow_meta where key = 'schema_version'",
+    );
+    version = meta[0]?.value ?? null;
+  } catch {
+    version = null; // Table does not exist yet.
+  }
+
+  if (version !== SCHEMA_VERSION) {
+    await driver.exec(SCHEMA_SQL);
+    await driver.query(
+      `insert into _serviflow_meta (key, value) values ('schema_version', $1)
+       on conflict (key) do update set value = excluded.value`,
+      [SCHEMA_VERSION],
+    );
+  }
+
+  for (const plan of PLAN_SEED) {
+    await driver.query(
+      `insert into plans (code, name, price_cents, features, sort)
+       values ($1,$2,$3,$4::jsonb,$5)
+       on conflict (code) do nothing`,
+      [plan.code, plan.name, plan.price_cents, JSON.stringify(plan.features), plan.sort],
+    );
+  }
+}
+
+/** Postgres driver: Supabase (or any managed Postgres) in production. */
+async function createPostgresDriver(): Promise<DbDriver> {
+  const pgModule = await import("pg");
+  const pg = pgModule.default;
+
+  // Keep DATE columns as "YYYY-MM-DD" so calendar dates are not shifted by timezone.
+  pg.types.setTypeParser(1082, (value: string) => value);
+
+  const local = /localhost|127\.0\.0\.1/.test(connectionString);
+  const pool = new pg.Pool({
+    connectionString,
+    max: Number(process.env.PG_POOL_MAX ?? 5),
+    connectionTimeoutMillis: 15000,
+    idleTimeoutMillis: 20000,
+    ssl: local ? undefined : { rejectUnauthorized: false },
+  });
+
+  const driver: DbDriver = {
+    async query<T>(sql: string, values: unknown[] = []) {
+      const result = await pool.query(sql, params(values) as never[]);
+      return result.rows as T[];
+    },
+    async exec(sql: string) {
+      await pool.query(sql);
+    },
+  };
+
+  // One migration at a time, even with several serverless instances starting together.
+  const client = await pool.connect();
+  try {
+    await client.query("select pg_advisory_lock($1::bigint)", [LOCK_KEY]);
+    const migration: DbDriver = {
+      async query<T>(sql: string, values: unknown[] = []) {
+        const result = await client.query(sql, params(values) as never[]);
+        return result.rows as T[];
+      },
+      async exec(sql: string) {
+        await client.query(sql);
+      },
+    };
+    await prepare(migration);
+  } finally {
+    await client.query("select pg_advisory_unlock($1::bigint)", [LOCK_KEY]).catch(() => undefined);
+    client.release();
+  }
+
+  return driver;
+}
+
+/** Embedded Postgres for local development: one file, one process. */
+async function createEmbeddedDriver(): Promise<DbDriver> {
+  const dataDir = process.env.PGLITE_DIR
+    ? path.resolve(process.env.PGLITE_DIR)
+    : path.resolve(process.cwd(), ".data", "pglite");
+
+  await mkdir(dataDir, { recursive: true });
+  // Marker read by scripts/: a second process on the same files corrupts them.
+  await writeFile(
+    path.resolve(process.cwd(), ".data", "app.lock"),
+    JSON.stringify({ pid: process.pid, at: new Date().toISOString() }),
+    "utf8",
+  ).catch(() => undefined);
+
+  const { PGlite } = await import("@electric-sql/pglite");
+  const client = new PGlite(dataDir, {
+    relaxedDurability: false,
+    parsers: { 1082: (value: string) => value },
+  });
+  await client.waitReady;
+
+  const driver: DbDriver = {
+    async query<T>(sql: string, values: unknown[] = []) {
+      const result = await client.query<T>(sql, params(values) as never[]);
+      return result.rows;
+    },
+    async exec(sql: string) {
+      await client.exec(sql);
+    },
+  };
+
+  await prepare(driver);
+  return driver;
+}
+
+export function db(): Promise<DbDriver> {
+  if (!globalForDb.__sfDb) {
+    if (connectionString) {
+      globalForDb.__sfDb = createPostgresDriver();
+    } else if (isProduction) {
+      globalForDb.__sfDb = Promise.reject(
+        new Error(
+          "DATABASE_URL não configurada. Defina a URL do Postgres (Supabase) nas variáveis da Vercel.",
+        ),
+      );
+    } else {
+      globalForDb.__sfDb = createEmbeddedDriver();
+    }
+  }
+  return globalForDb.__sfDb;
+}
+
+/** Run a statement that returns rows. */
+export async function rows<T = Row>(sql: string, values: unknown[] = []): Promise<T[]> {
+  const driver = await db();
+  return driver.query<T>(sql, values);
+}
+
+export async function one<T = Row>(sql: string, values: unknown[] = []): Promise<T | null> {
+  const list = await rows<T>(sql, values);
+  return list[0] ?? null;
+}
+
+export async function exec(sql: string): Promise<void> {
+  const driver = await db();
+  await driver.exec(sql);
+}

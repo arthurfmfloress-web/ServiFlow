@@ -1,0 +1,105 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { randomUUID } from "node:crypto";
+import { one, rows } from "@/lib/db";
+import { requirePlatformAdmin } from "@/lib/auth";
+import { logActivity } from "@/lib/activity";
+import type { FormState } from "@/lib/validation";
+import { parseMoneyToCents } from "@/lib/format";
+
+const STATUSES = ["trialing", "active", "past_due", "canceled", "suspended"];
+
+export async function setTenantPlanAction(formData: FormData): Promise<void> {
+  const admin = await requirePlatformAdmin();
+  const tenantId = String(formData.get("id") ?? "");
+  const planCode = String(formData.get("plan") ?? "");
+  const plan = await one<{ name: string }>("select name from plans where code = $1", [planCode]);
+  if (!plan) return;
+
+  const tenant = await one<{ name: string }>("select name from tenants where id = $1", [tenantId]);
+  if (!tenant) return;
+
+  await rows("update tenants set plan_code = $1 where id = $2", [planCode, tenantId]);
+  await rows(
+    `insert into subscription_events (id, tenant_id, kind, plan_code, status, payload)
+     values ($1,$2,'manual_change',$3,'done',$4::jsonb)`,
+    [randomUUID(), tenantId, planCode, JSON.stringify({ by: admin.email })],
+  );
+  await logActivity({
+    tenantId,
+    userId: admin.id,
+    action: "alterou plano de",
+    entity: "empresa",
+    entityId: tenantId,
+    detail: `${tenant.name} → ${plan.name}`,
+  });
+  revalidatePath("/admin/empresas");
+  revalidatePath(`/admin/empresas/${tenantId}`);
+}
+
+export async function setTenantStatusAction(formData: FormData): Promise<void> {
+  const admin = await requirePlatformAdmin();
+  const tenantId = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  if (!STATUSES.includes(status)) return;
+
+  const tenant = await one<{ name: string }>("select name from tenants where id = $1", [tenantId]);
+  if (!tenant) return;
+
+  await rows(
+    `update tenants set subscription_status = $1,
+            suspended_at = case when $1 = 'suspended' then now() else null end
+      where id = $2`,
+    [status, tenantId],
+  );
+  await logActivity({
+    tenantId,
+    userId: admin.id,
+    action: "alterou situação de",
+    entity: "empresa",
+    entityId: tenantId,
+    detail: `${tenant.name}: ${status}`,
+  });
+  revalidatePath("/admin/empresas");
+  revalidatePath(`/admin/empresas/${tenantId}`);
+}
+
+export async function updatePlanAction(_state: FormState, formData: FormData): Promise<FormState> {
+  await requirePlatformAdmin();
+  const code = String(formData.get("code") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  const price = parseMoneyToCents(formData.get("price"));
+  const features = String(formData.get("features") ?? "")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  if (!["inicial", "profissional", "empresarial"].includes(code)) return { error: "Plano inválido." };
+  if (name.length < 2) return { error: "Informe o nome do plano." };
+  if (price <= 0) return { error: "Informe um preço maior que zero." };
+
+  await rows(
+    "update plans set name = $1, price_cents = $2, features = $3::jsonb where code = $4",
+    [name, price, JSON.stringify(features), code],
+  );
+  revalidatePath("/admin/planos");
+  revalidatePath("/planos");
+  revalidatePath("/app/planos");
+  return { success: `Plano ${name} atualizado.` };
+}
+
+export async function toggleTenantAdminNoteAction(formData: FormData): Promise<void> {
+  const admin = await requirePlatformAdmin();
+  const tenantId = String(formData.get("id") ?? "");
+  const note = String(formData.get("note") ?? "");
+  await logActivity({
+    tenantId,
+    userId: admin.id,
+    action: "registrou nota em",
+    entity: "empresa",
+    entityId: tenantId,
+    detail: note.slice(0, 200),
+  });
+  revalidatePath(`/admin/empresas/${tenantId}`);
+}

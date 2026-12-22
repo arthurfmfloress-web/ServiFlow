@@ -63,7 +63,7 @@ Toda consulta usa `tenant_id` da sessão. As políticas de Row Level Security fi
 
 | Plano | Preço | Recursos e limites |
 | --- | --- | --- |
-| Inicial | R$ 29,90 | Clientes, orçamentos, agenda, serviços, financeiro, relatórios, estoque, contratos e NFS-e. Limites: 1 usuário, 50 clientes, 30 materiais, 5 contratos ativos, 10 NFS-e/mês. Sem WhatsApp API e sem sincronização de calendário |
+| Inicial | R$ 29,90 | Clientes, orçamentos, agenda, serviços, financeiro, relatórios, estoque, contratos e NFS-e. Limites: 1 usuário, 100 clientes, 50 materiais, 10 contratos ativos, 20 NFS-e/mês. Sem WhatsApp API e sem sincronização de calendário |
 | Profissional | R$ 59,90 | Todos os recursos do Inicial com: até 5 usuários (gestão de equipe), 500 clientes, 300 materiais, 30 contratos ativos, 100 NFS-e/mês, WhatsApp Business API, sincronização com Google Calendar e Outlook, suporte prioritário |
 | Empresarial | R$ 99,90 | Tudo ilimitado: usuários, clientes, materiais, contratos e NFS-e. Permissões de usuário (perfil administrador) e atendimento dedicado |
 

@@ -69,10 +69,10 @@ export type PlanLimits = {
 export const PLAN_LIMITS: Record<PlanCode, PlanLimits> = {
   inicial: {
     users: 1,
-    clients: 50,
-    materials: 30,
-    activeContracts: 5,
-    invoicesPerMonth: 10,
+    clients: 100,
+    materials: 50,
+    activeContracts: 10,
+    invoicesPerMonth: 20,
     whatsappApi: false,
     calendarSync: false,
   },

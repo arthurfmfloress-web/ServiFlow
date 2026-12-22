@@ -11,15 +11,15 @@ export const metadata: Metadata = { title: "Planos e preços — ServiFlow" };
 export const dynamic = "force-dynamic";
 
 const COMPARISON: Array<{ label: string; plans: [string, string, string] }> = [
-  { label: "Clientes cadastrados", plans: ["Até 50", "Até 500", "Ilimitados"] },
+  { label: "Clientes cadastrados", plans: ["Até 100", "Até 500", "Ilimitados"] },
   { label: "Usuários", plans: ["1", "Até 5", "Ilimitados"] },
   { label: "Orçamentos em PDF", plans: ["sim", "sim", "sim"] },
   { label: "Agenda completa e ciclo de serviços", plans: ["sim", "sim", "sim"] },
   { label: "Controle financeiro", plans: ["sim", "sim", "sim"] },
   { label: "Relatórios e exportação", plans: ["sim", "sim", "sim"] },
-  { label: "Materiais e estoque", plans: ["Até 30 itens", "Até 300 itens", "Ilimitados"] },
-  { label: "Contratos recorrentes ativos", plans: ["Até 5", "Até 30", "Ilimitados"] },
-  { label: "NFS-e por mês", plans: ["Até 10", "Até 100", "Ilimitadas"] },
+  { label: "Materiais e estoque", plans: ["Até 50 itens", "Até 300 itens", "Ilimitados"] },
+  { label: "Contratos recorrentes ativos", plans: ["Até 10", "Até 30", "Ilimitados"] },
+  { label: "NFS-e por mês", plans: ["Até 20", "Até 100", "Ilimitadas"] },
   { label: "Sincronização com Google Calendar e Outlook", plans: ["nao", "sim", "sim"] },
   { label: "Envio por WhatsApp Business API", plans: ["nao", "sim", "sim"] },
   { label: "Aplicativo instalável no celular (PWA)", plans: ["sim", "sim", "sim"] },

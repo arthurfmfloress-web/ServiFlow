@@ -68,7 +68,7 @@ export default async function CadastroPage() {
       </div>
 
       <p className="mt-4 text-xs text-muted">
-        O plano inicial tem 14 dias de teste e já inclui Financeiro, Relatórios e NFS-e (até 10 notas por mês).
+        O plano inicial tem 14 dias de teste e já inclui Financeiro, Relatórios e NFS-e (até 20 notas por mês).
       </p>
       <p className="mt-4 text-sm text-muted">
         Já tem conta?{" "}

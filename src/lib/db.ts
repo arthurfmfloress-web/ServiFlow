@@ -11,7 +11,7 @@ export interface DbDriver {
 }
 
 /** Bump this when SCHEMA_SQL changes. New statements must be additive (if not exists). */
-const SCHEMA_VERSION = "4";
+const SCHEMA_VERSION = "5";
 const LOCK_KEY = 9153301;
 
 const connectionString = (process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "").trim();
@@ -60,6 +60,19 @@ async function prepare(driver: DbDriver): Promise<void> {
           "NFS-e com a sua conta Focus NFe",
           "Sincronização com Google Calendar e Outlook",
           "3 usuários",
+          "Suporte por e-mail",
+        ],
+        [
+          "Cadastro de clientes e histórico (até 50 clientes)",
+          "Orçamentos em PDF",
+          "Agenda diária, semanal e mensal",
+          "Ciclo completo de serviços",
+          "Controle financeiro completo",
+          "Relatórios e exportação",
+          "1 usuário",
+          "Materiais e estoque (até 30 itens)",
+          "Contratos recorrentes (até 5 ativos)",
+          "NFS-e: até 10 notas por mês",
           "Suporte por e-mail",
         ],
       ],

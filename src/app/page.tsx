@@ -34,7 +34,7 @@ const FAQ = [
   },
   {
     q: "O plano Inicial tem Financeiro e Relatórios?",
-    a: "Sim. O plano Inicial já inclui Financeiro, Relatórios, estoque, contratos recorrentes e NFS-e. Você não fica bloqueado nos primeiros dias.",
+    a: "Sim. O plano Inicial já inclui Financeiro, Relatórios, estoque, contratos recorrentes e NFS-e, com limites: 1 usuário, 50 clientes, 30 materiais, 5 contratos ativos e 10 NFS-e por mês. Os planos maiores liberam mais limite e o Empresarial é ilimitado.",
   },
   {
     q: "Como funciona a NFS-e?",

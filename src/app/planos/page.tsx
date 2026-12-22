@@ -11,28 +11,26 @@ export const metadata: Metadata = { title: "Planos e preços — ServiFlow" };
 export const dynamic = "force-dynamic";
 
 const COMPARISON: Array<{ label: string; plans: [string, string, string] }> = [
-  { label: "Clientes e histórico", plans: ["sim", "sim", "sim"] },
+  { label: "Clientes cadastrados", plans: ["Até 50", "Até 500", "Ilimitados"] },
+  { label: "Usuários", plans: ["1", "Até 5", "Ilimitados"] },
   { label: "Orçamentos em PDF", plans: ["sim", "sim", "sim"] },
-  { label: "Agenda completa", plans: ["sim", "sim", "sim"] },
-  { label: "Ciclo de serviços", plans: ["sim", "sim", "sim"] },
+  { label: "Agenda completa e ciclo de serviços", plans: ["sim", "sim", "sim"] },
   { label: "Controle financeiro", plans: ["sim", "sim", "sim"] },
   { label: "Relatórios e exportação", plans: ["sim", "sim", "sim"] },
-  { label: "Materiais e estoque", plans: ["sim", "sim", "sim"] },
-  { label: "Contratos e serviços recorrentes", plans: ["sim", "sim", "sim"] },
-  { label: "Notas fiscais (NFS-e)", plans: ["sim", "sim", "sim"] },
-  { label: "Sincronização com Google Calendar e Outlook", plans: ["sim", "sim", "sim"] },
-  { label: "Envio por WhatsApp Business API", plans: ["sim", "sim", "sim"] },
+  { label: "Materiais e estoque", plans: ["Até 30 itens", "Até 300 itens", "Ilimitados"] },
+  { label: "Contratos recorrentes ativos", plans: ["Até 5", "Até 30", "Ilimitados"] },
+  { label: "NFS-e por mês", plans: ["Até 10", "Até 100", "Ilimitadas"] },
+  { label: "Sincronização com Google Calendar e Outlook", plans: ["nao", "sim", "sim"] },
+  { label: "Envio por WhatsApp Business API", plans: ["nao", "sim", "sim"] },
   { label: "Aplicativo instalável no celular (PWA)", plans: ["sim", "sim", "sim"] },
-  { label: "Gestão de equipe", plans: ["nao", "nao", "sim"] },
-  { label: "Permissões de usuários", plans: ["nao", "nao", "sim"] },
+  { label: "Gestão de equipe", plans: ["nao", "sim", "sim"] },
+  { label: "Permissões de usuários (perfil administrador)", plans: ["nao", "nao", "sim"] },
 ];
 
 function Mark({ value }: { value: string }) {
-  return value === "sim" ? (
-    <Icon name="check" className="mx-auto h-4 w-4 text-success" />
-  ) : (
-    <Icon name="x" className="mx-auto h-4 w-4 text-line" />
-  );
+  if (value === "sim") return <Icon name="check" className="mx-auto h-4 w-4 text-success" />;
+  if (value === "nao") return <Icon name="x" className="mx-auto h-4 w-4 text-line" />;
+  return <span className="block text-center text-xs font-medium text-ink">{value}</span>;
 }
 
 export default async function PlanosPage() {
@@ -48,7 +46,7 @@ export default async function PlanosPage() {
           <h1 className="mt-3 text-3xl font-semibold text-ink sm:text-4xl">Planos e preços</h1>
           <p className="mt-3 text-muted">
             Todos os planos incluem 14 dias de teste. A cobrança é mensal e pode ser cancelada
-            a qualquer momento.
+            a qualquer momento. Os limites valem por empresa e o plano Empresarial é ilimitado.
           </p>
         </div>
 

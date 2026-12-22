@@ -7,7 +7,7 @@ import { InstallAppButton } from "@/components/pwa";
 import { updateSettingsAction } from "@/app/app/configuracoes/actions";
 import { requireApp } from "@/lib/access";
 import { brl, dateBR } from "@/lib/format";
-import { PLAN_LABEL, SUBSCRIPTION_LABEL, planHasFeature } from "@/lib/permissions";
+import { PLAN_LABEL, SUBSCRIPTION_LABEL, planHasFeature, planLimits } from "@/lib/permissions";
 import { ensureCalendarToken } from "@/lib/ics";
 import { SITE_URL } from "@/lib/site";
 import { whatsappApiConfigured } from "@/lib/whatsapp";
@@ -16,11 +16,14 @@ export default async function ConfiguracoesPage() {
   const session = await requireApp();
   const tenant = session.tenant;
   const canEdit = session.role === "owner" || session.role === "admin";
-  const calendarToken = await ensureCalendarToken(tenant.id);
-  const feedUrl = `${SITE_URL}/api/calendar/${calendarToken}.ics`;
+  const limits = planLimits(tenant.plan_code);
+  const calendarAllowed = limits.calendarSync;
+  const calendarToken = calendarAllowed ? await ensureCalendarToken(tenant.id) : null;
+  const feedUrl = calendarToken ? `${SITE_URL}/api/calendar/${calendarToken}.ics` : "";
   const googleUrl = `https://calendar.google.com/calendar/r/settings/addbyurl?cid=${encodeURIComponent(feedUrl)}`;
   const outlookUrl = `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(feedUrl)}&name=${encodeURIComponent(`ServiFlow — ${tenant.name}`)}`;
   const whatsappReady = whatsappApiConfigured();
+  const whatsappAllowed = limits.whatsappApi;
 
   return (
     <>
@@ -94,43 +97,58 @@ export default async function ConfiguracoesPage() {
             </div>
           </Card>
 
-          <Card>
-            <CardHeader
-              title="Sincronizar agenda com Google Calendar e Outlook"
-              description="Assine o calendário uma vez e os agendamentos aparecem no seu calendário."
-            />
-            <div className="space-y-3 p-5">
-              <Field
-                label="Endereço do calendário (ICS)"
-                htmlFor="calendar_feed"
-                hint="Este endereço é privado. Quem tiver o link consegue ler os agendamentos da empresa."
-              >
-                <Input id="calendar_feed" readOnly value={feedUrl} onFocus={undefined} />
-              </Field>
-              <div className="flex flex-wrap gap-2">
-                <a
-                  href={googleUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-9 items-center rounded-xl border border-line bg-surface px-3 text-sm text-ink hover:bg-canvas"
+          {calendarAllowed && calendarToken ? (
+            <Card>
+              <CardHeader
+                title="Sincronizar agenda com Google Calendar e Outlook"
+                description="Assine o calendário uma vez e os agendamentos aparecem no seu calendário."
+              />
+              <div className="space-y-3 p-5">
+                <Field
+                  label="Endereço do calendário (ICS)"
+                  htmlFor="calendar_feed"
+                  hint="Este endereço é privado. Quem tiver o link consegue ler os agendamentos da empresa."
                 >
-                  Adicionar ao Google Calendar
-                </a>
-                <a
-                  href={outlookUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-9 items-center rounded-xl border border-line bg-surface px-3 text-sm text-ink hover:bg-canvas"
-                >
-                  Adicionar ao Outlook
-                </a>
+                  <Input id="calendar_feed" readOnly value={feedUrl} onFocus={undefined} />
+                </Field>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={googleUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-9 items-center rounded-xl border border-line bg-surface px-3 text-sm text-ink hover:bg-canvas"
+                  >
+                    Adicionar ao Google Calendar
+                  </a>
+                  <a
+                    href={outlookUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-9 items-center rounded-xl border border-line bg-surface px-3 text-sm text-ink hover:bg-canvas"
+                  >
+                    Adicionar ao Outlook
+                  </a>
+                </div>
+                <p className="text-xs text-muted">
+                  A sincronização é de mão única: o ServiFlow envia os agendamentos para o calendário.
+                  O Google e o Outlook atualizam o calendário automaticamente de tempos em tempos.
+                </p>
               </div>
-              <p className="text-xs text-muted">
-                A sincronização é de mão única: o ServiFlow envia os agendamentos para o calendário.
-                O Google e o Outlook atualizam o calendário automaticamente de tempos em tempos.
-              </p>
-            </div>
-          </Card>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader
+                title="Sincronizar agenda com Google Calendar e Outlook"
+                description="Disponível a partir do plano Profissional."
+              />
+              <div className="p-5 text-sm text-muted">
+                <p>O plano {PLAN_LABEL[tenant.plan_code]} não inclui a sincronização de calendário.</p>
+                <Link href="/app/planos" className="mt-3 inline-block text-sm text-brand hover:underline">
+                  Ver planos para liberar
+                </Link>
+              </div>
+            </Card>
+          )}
 
           <Card>
             <CardHeader title="Preferências do sistema" />
@@ -147,10 +165,14 @@ export default async function ConfiguracoesPage() {
                 <span className="text-muted">Formato de data</span>
                 <span className="text-ink">dd/mm/aaaa</span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-muted">WhatsApp Business API</span>
-                <span className={whatsappReady ? "text-success" : "text-warning"}>
-                  {whatsappReady ? "Configurado" : "Não configurado (usa link wa.me)"}
+                <span className={whatsappReady && whatsappAllowed ? "text-success" : "text-warning"}>
+                  {!whatsappAllowed
+                    ? "Disponível a partir do plano Profissional"
+                    : whatsappReady
+                      ? "Configurado"
+                      : "Não configurado (usa link wa.me)"}
                 </span>
               </div>
             </div>
@@ -212,7 +234,7 @@ export default async function ConfiguracoesPage() {
               </Link>
             ) : (
               <p className="mt-3 text-xs text-muted">
-                Gestão de equipe está disponível no plano Empresarial ({brl(9990)}/mês).
+                Gestão de equipe está disponível a partir do plano Profissional ({brl(5990)}/mês).
               </p>
             )}
           </Card>

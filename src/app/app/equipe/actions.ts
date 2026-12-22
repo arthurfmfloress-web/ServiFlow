@@ -7,6 +7,7 @@ import { hashPassword, requireRole } from "@/lib/auth";
 import { requireApp } from "@/lib/access";
 import { logActivity } from "@/lib/activity";
 import { firstError, formObject, teamMemberSchema, type FormState } from "@/lib/validation";
+import { PLAN_LABEL, planLimits } from "@/lib/permissions";
 
 export async function createTeamMemberAction(
   _state: FormState,
@@ -17,6 +18,25 @@ export async function createTeamMemberAction(
   const parsed = teamMemberSchema.safeParse(formObject(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
   const data = parsed.data;
+
+  if (data.role === "admin" && session.tenant.plan_code !== "empresarial") {
+    return {
+      error: "O perfil administrador está disponível apenas no plano Empresarial. Crie o usuário como membro ou faça upgrade em Planos.",
+    };
+  }
+
+  const limits = planLimits(session.tenant.plan_code);
+  if (limits.users !== null) {
+    const count = await one<{ total: number }>(
+      "select count(*)::int as total from users where tenant_id = $1",
+      [session.tenant.id],
+    );
+    if (Number(count?.total ?? 0) >= limits.users) {
+      return {
+        error: `O plano ${PLAN_LABEL[session.tenant.plan_code]} permite até ${limits.users} usuário(s). Faça upgrade em Planos para adicionar mais.`,
+      };
+    }
+  }
 
   const existing = await one<{ id: string }>("select id from users where lower(email) = $1", [data.email]);
   if (existing) return { error: "Já existe um usuário com este e-mail na plataforma." };
@@ -45,6 +65,7 @@ export async function updateMemberRoleAction(formData: FormData): Promise<void> 
   const id = String(formData.get("id") ?? "");
   const role = String(formData.get("role") ?? "");
   if (!["admin", "member"].includes(role)) return;
+  if (role === "admin" && session.tenant.plan_code !== "empresarial") return;
 
   const member = await one<{ name: string; role: string }>(
     "select name, role from users where id = $1 and tenant_id = $2",

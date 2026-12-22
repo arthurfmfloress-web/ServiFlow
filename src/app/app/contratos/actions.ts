@@ -7,6 +7,7 @@ import { requireApp } from "@/lib/access";
 import { logActivity } from "@/lib/activity";
 import { contractSchema, firstError, formObject, type FormState } from "@/lib/validation";
 import { parseMoneyToCents } from "@/lib/format";
+import { PLAN_LABEL, planLimits } from "@/lib/permissions";
 
 const FREQUENCY_MONTHS: Record<string, number> = {
   semanal: 0,
@@ -40,6 +41,19 @@ export async function createContractAction(_state: FormState, formData: FormData
     [data.client_id, session.tenant.id],
   );
   if (!client) return { error: "Cliente não encontrado." };
+
+  const limits = planLimits(session.tenant.plan_code);
+  if (limits.activeContracts !== null) {
+    const count = await one<{ total: number }>(
+      "select count(*)::int as total from contracts where tenant_id = $1 and status = 'ativo'",
+      [session.tenant.id],
+    );
+    if (Number(count?.total ?? 0) >= limits.activeContracts) {
+      return {
+        error: `O plano ${PLAN_LABEL[session.tenant.plan_code]} permite até ${limits.activeContracts} contratos ativos. Pause um contrato ou faça upgrade em Planos.`,
+      };
+    }
+  }
 
   const id = randomUUID();
   await rows(

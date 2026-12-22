@@ -3,11 +3,21 @@ import { getSession } from "@/lib/auth";
 import { rows } from "@/lib/db";
 import { logActivity } from "@/lib/activity";
 import { digitsOnly, sendWhatsAppMessage, whatsappApiConfigured } from "@/lib/whatsapp";
+import { planLimits } from "@/lib/permissions";
 
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session?.tenant) {
     return NextResponse.json({ ok: false, error: "Não autenticado." }, { status: 401 });
+  }
+  if (!planLimits(session.tenant.plan_code).whatsappApi) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "O envio pela API do WhatsApp Business está disponível a partir do plano Profissional.",
+      },
+      { status: 403 },
+    );
   }
   if (!whatsappApiConfigured()) {
     return NextResponse.json(

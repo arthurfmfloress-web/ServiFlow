@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Alert, Badge, ButtonLink, Card, EmptyState, Icon, PageHeader, buttonClass } from "@/components/ui";
 import { requireApp } from "@/lib/access";
-import { rows } from "@/lib/db";
+import { one, rows } from "@/lib/db";
 import { dateBR } from "@/lib/format";
 import { buildLink } from "@/lib/whatsapp";
+import { PLAN_LABEL, planLimits } from "@/lib/permissions";
 
 type Row = {
   id: string;
@@ -31,6 +32,12 @@ export default async function ClientesPage({
   const params = await searchParams;
   const q = (params.q ?? "").trim();
   const filtro = params.filtro ?? "todos";
+  const clientLimit = planLimits(session.tenant.plan_code).clients;
+  const totalRow = await one<{ total: number }>(
+    "select count(*)::int as total from clients where tenant_id = $1",
+    [session.tenant.id],
+  );
+  const totalClients = Number(totalRow?.total ?? 0);
 
   const having =
     filtro === "recorrentes"
@@ -180,6 +187,9 @@ export default async function ClientesPage({
       </Card>
       <p className="mt-3 text-xs text-muted">
         {clients.length} cliente(s) listado(s){q ? ` para "${q}"` : ""}.
+        {clientLimit === null
+          ? " Clientes ilimitados no seu plano."
+          : ` Plano ${PLAN_LABEL[session.tenant.plan_code]}: ${totalClients} de ${clientLimit} clientes usados.`}
       </p>
     </>
   );

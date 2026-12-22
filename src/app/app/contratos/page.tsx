@@ -12,6 +12,7 @@ import {
 import { requireApp } from "@/lib/access";
 import { rows } from "@/lib/db";
 import { brl, dateBR, todayISO } from "@/lib/format";
+import { PLAN_LABEL, planLimits } from "@/lib/permissions";
 
 const FREQUENCY_LABEL: Record<string, string> = {
   semanal: "Semanal",
@@ -34,6 +35,7 @@ const MONTHLY_FACTOR: Record<string, number> = {
 export default async function ContratosPage() {
   const session = await requireApp();
   const tenantId = session.tenant.id;
+  const contractLimit = planLimits(session.tenant.plan_code).activeContracts;
 
   const [contracts, clients] = await Promise.all([
     rows<{
@@ -80,7 +82,16 @@ export default async function ContratosPage() {
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Contratos ativos" value={String(active.length)} icon="repeat" />
+        <Stat
+          label="Contratos ativos"
+          value={contractLimit === null ? String(active.length) : `${active.length} de ${contractLimit}`}
+          hint={
+            contractLimit === null
+              ? `Ilimitado no plano ${PLAN_LABEL[session.tenant.plan_code]}`
+              : `Limite do plano ${PLAN_LABEL[session.tenant.plan_code]}`
+          }
+          icon="repeat"
+        />
         <Stat label="Receita recorrente mensal" value={brl(monthlyRevenue)} hint="Valores normalizados por mês" icon="finance" tone="success" />
         <Stat label="Cobranças nos próximos 30 dias" value={String(dueSoon)} icon="calendar" tone={dueSoon > 0 ? "warning" : "neutral"} />
       </div>

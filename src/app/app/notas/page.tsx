@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Alert, Badge, Card, CardHeader, EmptyState, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
@@ -10,6 +11,7 @@ import {
 import { requireApp } from "@/lib/access";
 import { one, rows } from "@/lib/db";
 import { brl, dateTimeBR } from "@/lib/format";
+import { PLAN_LABEL, planLimits } from "@/lib/permissions";
 
 const STATUS_LABEL: Record<string, string> = {
   pendente: "Pendente",
@@ -71,12 +73,25 @@ export default async function NotasFiscaisPage() {
   ]);
 
   const configured = Boolean(tenant?.fiscal_token && tenant?.cnpj && tenant?.city_code && tenant?.service_code);
+  const invoiceLimit = planLimits(session.tenant.plan_code).invoicesPerMonth;
+  const usedRow = await one<{ total: number }>(
+    `select count(*)::int as total from invoices
+      where tenant_id = $1 and status not in ('rejeitada', 'cancelada')
+        and created_at >= date_trunc('month', now())`,
+    [tenantId],
+  );
+  const usedThisMonth = Number(usedRow?.total ?? 0);
+  const limitReached = invoiceLimit !== null && usedThisMonth >= invoiceLimit;
 
   return (
     <>
       <PageHeader
         title="Notas fiscais (NFS-e)"
-        description="Emita NFS-e usando a sua conta na Focus NFe. O ServiFlow envia os dados e guarda o número, o PDF e o XML."
+        description={
+          invoiceLimit === null
+            ? "Emita NFS-e usando a sua conta na Focus NFe. O ServiFlow envia os dados e guarda o número, o PDF e o XML. NFS-e ilimitadas no seu plano."
+            : `Emita NFS-e usando a sua conta na Focus NFe. Plano ${PLAN_LABEL[session.tenant.plan_code]}: ${usedThisMonth} de ${invoiceLimit} NFS-e usadas neste mês.`
+        }
       />
 
       {!configured ? (
@@ -84,6 +99,18 @@ export default async function NotasFiscaisPage() {
           <Alert tone="warning">
             Para emitir NFS-e, preencha os dados fiscais e salve o token da sua conta Focus NFe abaixo.
             O ambiente de homologação serve para testes sem valor fiscal.
+          </Alert>
+        </div>
+      ) : null}
+
+      {limitReached ? (
+        <div className="mb-4">
+          <Alert tone="warning">
+            Você atingiu o limite de {invoiceLimit} NFS-e por mês do plano {PLAN_LABEL[session.tenant.plan_code]}.{" "}
+            <Link href="/app/planos" className="font-medium underline">
+              Ver planos para emitir mais
+            </Link>
+            .
           </Alert>
         </div>
       ) : null}

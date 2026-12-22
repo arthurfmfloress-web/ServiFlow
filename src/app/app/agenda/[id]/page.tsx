@@ -9,7 +9,7 @@ import {
 import { requireApp } from "@/lib/access";
 import { one } from "@/lib/db";
 import { dateTimeBR } from "@/lib/format";
-import { STATUS_TONE } from "@/lib/permissions";
+import { STATUS_TONE, planLimits } from "@/lib/permissions";
 import { APPOINTMENT_STATUS_LABEL, type AppointmentStatus } from "@/lib/types";
 import { buildLink, templateMessage, whatsappApiConfigured } from "@/lib/whatsapp";
 import { WhatsAppSend } from "@/components/whatsapp-send";
@@ -151,7 +151,7 @@ export default async function AgendamentoDetalhePage({
             <WhatsAppSend
               phone={appointment.client_whatsapp || appointment.client_phone}
               message={message}
-              apiEnabled={whatsappApiConfigured()}
+              apiEnabled={whatsappApiConfigured() && planLimits(session.tenant.plan_code).whatsappApi}
             />
           </Card>
 

@@ -6,6 +6,7 @@ import { one, rows } from "@/lib/db";
 import { requireApp } from "@/lib/access";
 import { logActivity } from "@/lib/activity";
 import { parseMoneyToCents } from "@/lib/format";
+import { PLAN_LABEL, planLimits } from "@/lib/permissions";
 import type { FormState } from "@/lib/validation";
 
 function parseQuantity(input: FormDataEntryValue | null): number {
@@ -27,6 +28,19 @@ export async function createMaterialAction(_state: FormState, formData: FormData
   if (name.length < 2) return { error: "Informe o nome do material." };
   if (quantity < 0) return { error: "A quantidade não pode ser negativa." };
   if (minQuantity < 0) return { error: "O estoque mínimo não pode ser negativo." };
+
+  const limits = planLimits(session.tenant.plan_code);
+  if (limits.materials !== null) {
+    const count = await one<{ total: number }>(
+      "select count(*)::int as total from materials where tenant_id = $1",
+      [session.tenant.id],
+    );
+    if (Number(count?.total ?? 0) >= limits.materials) {
+      return {
+        error: `O plano ${PLAN_LABEL[session.tenant.plan_code]} permite até ${limits.materials} materiais. Faça upgrade em Planos para cadastrar mais.`,
+      };
+    }
+  }
 
   const id = randomUUID();
   await rows(

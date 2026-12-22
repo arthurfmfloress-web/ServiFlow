@@ -8,11 +8,25 @@ import { requireApp } from "@/lib/access";
 import { requireRole } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
 import { clientSchema, firstError, formObject, type FormState } from "@/lib/validation";
+import { PLAN_LABEL, planLimits } from "@/lib/permissions";
 
 export async function createClientAction(_state: FormState, formData: FormData): Promise<FormState> {
   const session = await requireApp("clientes");
   const parsed = clientSchema.safeParse(formObject(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
+
+  const limits = planLimits(session.tenant.plan_code);
+  if (limits.clients !== null) {
+    const count = await one<{ total: number }>(
+      "select count(*)::int as total from clients where tenant_id = $1",
+      [session.tenant.id],
+    );
+    if (Number(count?.total ?? 0) >= limits.clients) {
+      return {
+        error: `O plano ${PLAN_LABEL[session.tenant.plan_code]} permite até ${limits.clients} clientes. Faça upgrade em Planos para cadastrar mais.`,
+      };
+    }
+  }
 
   const id = randomUUID();
   const data = parsed.data;

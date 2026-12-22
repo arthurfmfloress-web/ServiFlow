@@ -6,7 +6,7 @@ import { deleteQuoteAction, setQuoteStatusAction } from "@/app/app/orcamentos/ac
 import { requireApp } from "@/lib/access";
 import { one } from "@/lib/db";
 import { brl, dateBR, dateTimeBR } from "@/lib/format";
-import { STATUS_TONE } from "@/lib/permissions";
+import { STATUS_TONE, planLimits } from "@/lib/permissions";
 import { QUOTE_STATUS_LABEL, type Client, type Quote } from "@/lib/types";
 import { buildLink, templateMessage, whatsappApiConfigured } from "@/lib/whatsapp";
 import { WhatsAppSend } from "@/components/whatsapp-send";
@@ -138,7 +138,7 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
                 <WhatsAppSend
                   phone={client.whatsapp || client.phone}
                   message={message}
-                  apiEnabled={whatsappApiConfigured()}
+                  apiEnabled={whatsappApiConfigured() && planLimits(session.tenant.plan_code).whatsappApi}
                 />
               </div>
             </Card>

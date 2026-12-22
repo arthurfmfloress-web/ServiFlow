@@ -9,6 +9,7 @@ import { logActivity } from "@/lib/activity";
 import { emitNfse, consultNfse, type FocusStatus } from "@/lib/focus";
 import { invoiceSchema, firstError, formObject, type FormState } from "@/lib/validation";
 import { parseMoneyToCents } from "@/lib/format";
+import { PLAN_LABEL, planLimits } from "@/lib/permissions";
 
 type FiscalTenant = {
   id: string;
@@ -112,6 +113,21 @@ export async function issueInvoiceAction(_state: FormState, formData: FormData):
     session.tenant.id,
   ]);
   if (!client) return { error: "Cliente não encontrado." };
+
+  const limits = planLimits(session.tenant.plan_code);
+  if (limits.invoicesPerMonth !== null) {
+    const used = await one<{ total: number }>(
+      `select count(*)::int as total from invoices
+        where tenant_id = $1 and status not in ('rejeitada', 'cancelada')
+          and created_at >= date_trunc('month', now())`,
+      [session.tenant.id],
+    );
+    if (Number(used?.total ?? 0) >= limits.invoicesPerMonth) {
+      return {
+        error: `O plano ${PLAN_LABEL[session.tenant.plan_code]} permite até ${limits.invoicesPerMonth} NFS-e por mês. Faça upgrade em Planos para emitir mais.`,
+      };
+    }
+  }
 
   const invoiceId = randomUUID();
   const reference = `sf-${invoiceId.replace(/-/g, "").slice(0, 20)}`;

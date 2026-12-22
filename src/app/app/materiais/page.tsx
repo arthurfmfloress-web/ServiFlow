@@ -10,10 +10,12 @@ import {
 import { requireApp } from "@/lib/access";
 import { rows } from "@/lib/db";
 import { brl, dateTimeBR } from "@/lib/format";
+import { PLAN_LABEL, planLimits } from "@/lib/permissions";
 
 export default async function MateriaisPage() {
   const session = await requireApp();
   const tenantId = session.tenant.id;
+  const materialLimit = planLimits(session.tenant.plan_code).materials;
 
   const [materials, movements, services] = await Promise.all([
     rows<{
@@ -66,7 +68,16 @@ export default async function MateriaisPage() {
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Itens cadastrados" value={String(materials.length)} icon="box" />
+        <Stat
+          label="Itens cadastrados"
+          value={String(materials.length)}
+          hint={
+            materialLimit === null
+              ? `Ilimitado no plano ${PLAN_LABEL[session.tenant.plan_code]}`
+              : `Limite do plano ${PLAN_LABEL[session.tenant.plan_code]}: até ${materialLimit}`
+          }
+          icon="box"
+        />
         <Stat label="Valor em estoque" value={brl(stockValue)} hint="Quantidade × custo unitário" icon="finance" tone="success" />
         <Stat
           label="Abaixo do mínimo"

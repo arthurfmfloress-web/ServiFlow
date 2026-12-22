@@ -11,7 +11,7 @@ export interface DbDriver {
 }
 
 /** Bump this when SCHEMA_SQL changes. New statements must be additive (if not exists). */
-const SCHEMA_VERSION = "3";
+const SCHEMA_VERSION = "4";
 const LOCK_KEY = 9153301;
 
 const connectionString = (process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "").trim();
@@ -46,43 +46,58 @@ async function prepare(driver: DbDriver): Promise<void> {
       [SCHEMA_VERSION],
     );
     // Plan copy follows the current version, but only when the admin did not edit the plan.
-    const previousFeatures: Record<string, string[]> = {
+    const previousFeatures: Record<string, string[][]> = {
       inicial: [
-        "Cadastro de clientes e histórico",
-        "Orçamentos em PDF",
-        "Agenda diária, semanal e mensal",
-        "Ciclo completo de serviços",
-        "Controle financeiro completo",
-        "Relatórios e exportação",
-        "Controle de materiais e estoque",
-        "Contratos e serviços recorrentes",
-        "NFS-e com a sua conta Focus NFe",
-        "Sincronização com Google Calendar e Outlook",
-        "3 usuários",
-        "Suporte por e-mail",
+        [
+          "Cadastro de clientes e histórico",
+          "Orçamentos em PDF",
+          "Agenda diária, semanal e mensal",
+          "Ciclo completo de serviços",
+          "Controle financeiro completo",
+          "Relatórios e exportação",
+          "Controle de materiais e estoque",
+          "Contratos e serviços recorrentes",
+          "NFS-e com a sua conta Focus NFe",
+          "Sincronização com Google Calendar e Outlook",
+          "3 usuários",
+          "Suporte por e-mail",
+        ],
       ],
       profissional: [
-        "Todos os recursos do Inicial",
-        "Envio por WhatsApp Business API",
-        "Usuários ilimitados no plano",
-        "Histórico completo de serviços",
-        "Suporte prioritário",
+        [
+          "Todos os recursos do Inicial",
+          "Envio por WhatsApp Business API",
+          "Usuários ilimitados no plano",
+          "Histórico completo de serviços",
+          "Suporte prioritário",
+        ],
+        [
+          "Todos os recursos do Inicial",
+          "Controle financeiro completo",
+          "Relatórios e exportação",
+          "Histórico completo de serviços",
+          "Usuários ilimitados no plano",
+        ],
       ],
       empresarial: [
-        "Todos os recursos do Profissional",
-        "Gestão de equipe",
-        "Permissões de usuários",
-        "Recursos administrativos avançados",
-        "Suporte prioritário",
+        [
+          "Todos os recursos do Profissional",
+          "Gestão de equipe",
+          "Permissões de usuários",
+          "Recursos administrativos avançados",
+          "Suporte prioritário",
+        ],
       ],
     };
     for (const plan of PLAN_SEED) {
-      const oldFeatures = previousFeatures[plan.code];
-      if (!oldFeatures) continue;
-      await driver.query(
-        `update plans set features = $1::jsonb where code = $2 and features = $3::jsonb`,
-        [JSON.stringify(plan.features), plan.code, JSON.stringify(oldFeatures)],
-      );
+      const variants = previousFeatures[plan.code];
+      if (!variants) continue;
+      for (const oldFeatures of variants) {
+        await driver.query(
+          `update plans set features = $1::jsonb where code = $2 and features = $3::jsonb`,
+          [JSON.stringify(plan.features), plan.code, JSON.stringify(oldFeatures)],
+        );
+      }
     }
   }
 

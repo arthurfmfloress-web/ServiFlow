@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, ButtonLink, Card, Icon, Logo } from "@/components/ui";
+import { Badge, ButtonLink, Card, Icon } from "@/components/ui";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { rows } from "@/lib/db";
 import { brl } from "@/lib/format";
 import type { Plan } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "ServiFlow — Gestão inteligente para empresas de serviços",
+  description:
+    "Clientes, orçamentos em PDF, agenda, serviços, financeiro, relatórios, estoque, contratos recorrentes e NFS-e em um só sistema. Teste de 14 dias sem cartão.",
 };
 
 // Plan prices are edited in /admin, so this page reads the database on every request.
@@ -15,10 +18,40 @@ export const dynamic = "force-dynamic";
 const MODULES = [
   { icon: "clients", title: "Clientes", text: "Cadastro completo, histórico de serviços e orçamentos por cliente." },
   { icon: "quotes", title: "Orçamentos", text: "Proposta profissional em PDF e envio direto pelo WhatsApp." },
-  { icon: "calendar", title: "Agenda", text: "Visão diária, semanal e mensal com responsável e endereço." },
+  { icon: "calendar", title: "Agenda", text: "Visão diária, semanal e mensal, com responsável e endereço." },
   { icon: "services", title: "Serviços", text: "Ciclo completo, do pedido ao concluído, com histórico." },
   { icon: "finance", title: "Financeiro", text: "Receitas, despesas, contas a receber e lucro real." },
   { icon: "reports", title: "Relatórios", text: "Conversão, serviços mais vendidos e desempenho mensal." },
+  { icon: "box", title: "Materiais e estoque", text: "Entradas, saídas, custo e aviso quando o saldo está baixo." },
+  { icon: "repeat", title: "Contratos recorrentes", text: "Cobranças periódicas geradas com um clique no financeiro." },
+  { icon: "invoice", title: "Notas fiscais (NFS-e)", text: "Emissão pela sua conta Focus NFe, com PDF e XML guardados." },
+];
+
+const FAQ = [
+  {
+    q: "Preciso de cartão de crédito para testar?",
+    a: "Não. O teste dura 14 dias e não pede cartão. A cobrança só começa se você assinar um plano.",
+  },
+  {
+    q: "O plano Inicial tem Financeiro e Relatórios?",
+    a: "Sim. O plano Inicial já inclui Financeiro, Relatórios, estoque, contratos recorrentes e NFS-e. Você não fica bloqueado nos primeiros dias.",
+  },
+  {
+    q: "Como funciona a NFS-e?",
+    a: "Você usa a sua conta Focus NFe. O ServiFlow envia os dados da nota com o seu CNPJ e código de serviço e guarda o número, o PDF e o XML.",
+  },
+  {
+    q: "Funciona no celular?",
+    a: "Sim. O ServiFlow é instalável como aplicativo (PWA) no Android, no iPhone e no computador, com barra de navegação rápida no celular.",
+  },
+  {
+    q: "Consigo usar o WhatsApp que já tenho?",
+    a: "Sim. Todos os envios têm link direto wa.me. Se você tiver WhatsApp Business API (Meta), pode ativar o envio oficial pelo servidor.",
+  },
+  {
+    q: "Meus dados ficam separados de outras empresas?",
+    a: "Sim. Cada empresa tem um espaço isolado no banco e o acesso é validado no servidor em todas as requisições.",
+  },
 ];
 
 export default async function LandingPage() {
@@ -26,21 +59,7 @@ export default async function LandingPage() {
 
   return (
     <div className="min-h-dvh bg-surface">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Logo />
-          <nav className="hidden items-center gap-6 text-sm text-muted md:flex">
-            <a href="#recursos" className="hover:text-ink">Recursos</a>
-            <a href="#modulos" className="hover:text-ink">Módulos</a>
-            <Link href="/planos" className="hover:text-ink">Planos</Link>
-            <a href="#seguranca" className="hover:text-ink">Segurança</a>
-          </nav>
-          <div className="flex items-center gap-2">
-            <ButtonLink href="/login" variant="ghost" size="sm">Entrar</ButtonLink>
-            <ButtonLink href="/cadastro" size="sm">Criar conta</ButtonLink>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <section id="recursos" className="relative overflow-hidden">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:items-center lg:py-20">
@@ -50,15 +69,15 @@ export default async function LandingPage() {
               Toda a operação da sua empresa em um só fluxo.
             </h1>
             <p className="mt-4 max-w-lg text-[1.05rem] leading-relaxed text-muted">
-              O ServiFlow organiza clientes, orçamentos, agenda, serviços e finanças.
-              Menos planilhas, mais serviços concluídos.
+              O ServiFlow organiza clientes, orçamentos, agenda, serviços, finanças, estoque,
+              contratos e NFS-e. Menos planilhas, mais serviços concluídos.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <ButtonLink href="/cadastro">Começar teste de 14 dias</ButtonLink>
               <ButtonLink href="/planos" variant="outline">Ver planos e preços</ButtonLink>
             </div>
             <p className="mt-3 text-xs text-muted">
-              Sem cartão de crédito. Dados isolados por empresa.
+              Sem cartão de crédito. Dados isolados por empresa. Instalável no celular.
             </p>
           </div>
 
@@ -67,7 +86,7 @@ export default async function LandingPage() {
               <span className="h-2.5 w-2.5 rounded-full bg-danger/40" />
               <span className="h-2.5 w-2.5 rounded-full bg-warning/40" />
               <span className="h-2.5 w-2.5 rounded-full bg-success/40" />
-              <span className="ml-2 text-xs text-muted">app.serviflow.com.br</span>
+              <span className="ml-2 text-xs text-muted">Painel ServiFlow</span>
             </div>
             <div className="space-y-4 p-5">
               <div className="grid grid-cols-2 gap-3">
@@ -128,7 +147,9 @@ export default async function LandingPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl font-semibold text-ink sm:text-3xl">Planos simples</h2>
-              <p className="mt-2 text-muted">Comece pelo essencial. Evolua sem trocar de sistema.</p>
+              <p className="mt-2 text-muted">
+                Todos os planos incluem Financeiro, Relatórios, estoque, contratos e NFS-e.
+              </p>
             </div>
             <ButtonLink href="/planos" variant="outline" size="sm">Comparar planos</ButtonLink>
           </div>
@@ -166,6 +187,31 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      <section className="border-y border-line bg-canvas py-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="max-w-2xl">
+            <h2 className="text-2xl font-semibold text-ink sm:text-3xl">Compromissos do ServiFlow</h2>
+            <p className="mt-2 text-muted">Regras claras, sem letra miúda.</p>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["clock", "14 dias de teste", "Sem cartão de crédito e sem cobrança automática no cadastro."],
+              ["shield", "Dados isolados", "Cada empresa vê apenas os próprios clientes, valores e agenda."],
+              ["finance", "Cobrança transparente", "O plano só é liberado quando o provedor confirma o pagamento."],
+              ["check", "Cancelamento simples", "Assinatura mensal. Cancele quando quiser, sem multa."],
+            ].map(([icon, title, text]) => (
+              <div key={title} className="card p-5">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft text-brand">
+                  <Icon name={icon} />
+                </span>
+                <h3 className="mt-3 text-[0.95rem] font-semibold text-ink">{title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section id="seguranca" className="bg-ink py-14 text-white">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div>
@@ -192,7 +238,30 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <section className="py-16">
+      <section className="py-14">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <h2 className="text-center text-2xl font-semibold text-ink sm:text-3xl">Perguntas frequentes</h2>
+          <div className="mt-8 space-y-3">
+            {FAQ.map((item) => (
+              <details key={item.q} className="card group p-4">
+                <summary className="cursor-pointer list-none text-sm font-medium text-ink">
+                  {item.q}
+                </summary>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{item.a}</p>
+              </details>
+            ))}
+          </div>
+          <p className="mt-6 text-center text-sm text-muted">
+            Outra dúvida?{" "}
+            <Link href="/contato" className="text-brand hover:underline">
+              Fale com a gente
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
+
+      <section className="border-t border-line py-16">
         <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
           <h2 className="text-2xl font-semibold text-ink sm:text-3xl">
             Pronto para organizar o próximo serviço?
@@ -202,16 +271,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <footer className="border-t border-line py-8">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-sm text-muted sm:px-6">
-          <Logo />
-          <p>© {new Date().getFullYear()} ServiFlow. Todos os direitos reservados.</p>
-          <div className="flex gap-4">
-            <Link href="/planos" className="hover:text-ink">Planos</Link>
-            <Link href="/login" className="hover:text-ink">Entrar</Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

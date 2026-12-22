@@ -15,6 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       userEmail={session.email}
       userRole={session.role}
       companyName={session.tenant.name}
+      logoUrl={session.tenant.logo_url}
       plan={session.tenant.plan_code}
       features={features}
       isPlatformAdmin={session.is_platform_admin}

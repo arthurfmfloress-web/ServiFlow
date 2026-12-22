@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, ButtonLink, Card, Icon, Logo } from "@/components/ui";
+import { Badge, ButtonLink, Card, Icon } from "@/components/ui";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { rows } from "@/lib/db";
 import { brl } from "@/lib/format";
 import type { Plan } from "@/lib/types";
@@ -14,8 +15,14 @@ const COMPARISON: Array<{ label: string; plans: [string, string, string] }> = [
   { label: "Orçamentos em PDF", plans: ["sim", "sim", "sim"] },
   { label: "Agenda completa", plans: ["sim", "sim", "sim"] },
   { label: "Ciclo de serviços", plans: ["sim", "sim", "sim"] },
-  { label: "Controle financeiro", plans: ["nao", "sim", "sim"] },
-  { label: "Relatórios e exportação", plans: ["nao", "sim", "sim"] },
+  { label: "Controle financeiro", plans: ["sim", "sim", "sim"] },
+  { label: "Relatórios e exportação", plans: ["sim", "sim", "sim"] },
+  { label: "Materiais e estoque", plans: ["sim", "sim", "sim"] },
+  { label: "Contratos e serviços recorrentes", plans: ["sim", "sim", "sim"] },
+  { label: "Notas fiscais (NFS-e)", plans: ["sim", "sim", "sim"] },
+  { label: "Sincronização com Google Calendar e Outlook", plans: ["sim", "sim", "sim"] },
+  { label: "Envio por WhatsApp Business API", plans: ["sim", "sim", "sim"] },
+  { label: "Aplicativo instalável no celular (PWA)", plans: ["sim", "sim", "sim"] },
   { label: "Gestão de equipe", plans: ["nao", "nao", "sim"] },
   { label: "Permissões de usuários", plans: ["nao", "nao", "sim"] },
 ];
@@ -33,15 +40,7 @@ export default async function PlanosPage() {
 
   return (
     <div className="min-h-dvh bg-surface">
-      <header className="border-b border-line">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/"><Logo /></Link>
-          <div className="flex items-center gap-2">
-            <ButtonLink href="/login" variant="ghost" size="sm">Entrar</ButtonLink>
-            <ButtonLink href="/cadastro" size="sm">Criar conta</ButtonLink>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="max-w-2xl">
@@ -116,9 +115,12 @@ export default async function PlanosPage() {
 
         <p className="mt-6 text-xs text-muted">
           A ativação da assinatura depende de um provedor de pagamentos configurado. O ServiFlow
-          não registra cobranças sem a confirmação segura do provedor.
+          não registra cobranças sem a confirmação segura do provedor. Veja também os{" "}
+          <Link href="/termos" className="text-brand hover:underline">Termos de Uso</Link> e a{" "}
+          <Link href="/privacidade" className="text-brand hover:underline">Política de Privacidade</Link>.
         </p>
       </main>
+      <SiteFooter />
     </div>
   );
 }

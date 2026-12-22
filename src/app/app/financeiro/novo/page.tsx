@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, Field, Input, Select, Textarea } from "@/components/ui";
+import { DateInput } from "@/components/date-input";
 import { createFinanceEntryAction } from "@/app/app/financeiro/actions";
 import { requireApp } from "@/lib/access";
 import { rows } from "@/lib/db";
@@ -72,8 +73,8 @@ export default async function NovoFinanceiroPage({
             <Field label="Valor (R$) *" htmlFor="amount">
               <Input id="amount" name="amount" required inputMode="decimal" placeholder="0,00" />
             </Field>
-            <Field label="Vencimento" htmlFor="due_date">
-              <Input id="due_date" name="due_date" type="date" defaultValue={todayISO()} />
+            <Field label="Vencimento" htmlFor="due_date" hint="Formato dd/mm/aaaa.">
+              <DateInput id="due_date" name="due_date" defaultValue={todayISO()} />
             </Field>
             <Field label="Cliente" htmlFor="client_id">
               <Select id="client_id" name="client_id" defaultValue={params.cliente ?? ""}>

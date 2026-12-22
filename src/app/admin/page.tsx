@@ -6,7 +6,7 @@ import { PLAN_LABEL, SUBSCRIPTION_LABEL, STATUS_TONE } from "@/lib/permissions";
 import type { PlanCode } from "@/lib/types";
 
 export default async function AdminOverviewPage() {
-  const [totals, planRows, statusRows, tenants, recentActivity] = await Promise.all([
+  const [totals, planRows, statusRows, tenants, recentActivity, contactMessages] = await Promise.all([
     one<{ tenants: number; users: number; clients: number; services: number }>(
       `select
          (select count(*)::int from tenants) as tenants,
@@ -39,6 +39,9 @@ export default async function AdminOverviewPage() {
       `select al.id, al.action, al.entity, al.detail, al.created_at, t.name as tenant_name
          from activity_log al left join tenants t on t.id = al.tenant_id
         order by al.created_at desc limit 10`,
+    ),
+    rows<{ id: string; name: string; email: string; company: string | null; message: string; created_at: string }>(
+      "select id, name, email, company, message, created_at from contact_messages order by created_at desc limit 8",
     ),
   ]);
 
@@ -135,6 +138,28 @@ export default async function AdminOverviewPage() {
           </Card>
         </div>
       </div>
+
+      <Card className="mt-4">
+        <CardHeader title="Mensagens do site" description="Mensagens enviadas pela página de contato" />
+        <ul className="divide-y divide-line">
+          {contactMessages.map((item) => (
+            <li key={item.id} className="px-5 py-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-medium text-ink">
+                  {item.name}
+                  {item.company ? ` · ${item.company}` : ""}
+                </p>
+                <span className="text-xs text-muted">{dateBR(item.created_at)}</span>
+              </div>
+              <p className="text-xs text-muted">{item.email}</p>
+              <p className="mt-1 whitespace-pre-line text-sm text-ink/80">{item.message}</p>
+            </li>
+          ))}
+          {contactMessages.length === 0 ? (
+            <li className="px-5 py-6 text-sm text-muted">Nenhuma mensagem recebida.</li>
+          ) : null}
+        </ul>
+      </Card>
 
       <Card className="mt-4">
         <CardHeader title="Últimas ações na plataforma" />

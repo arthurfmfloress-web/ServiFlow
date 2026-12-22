@@ -11,7 +11,7 @@ export type Feature =
   | "equipe";
 
 const PLAN_FEATURES: Record<PlanCode, Feature[]> = {
-  inicial: ["clientes", "orcamentos", "agenda", "servicos"],
+  inicial: ["clientes", "orcamentos", "agenda", "servicos", "financeiro", "relatorios"],
   profissional: ["clientes", "orcamentos", "agenda", "servicos", "financeiro", "relatorios"],
   empresarial: [
     "clientes",
@@ -43,8 +43,8 @@ export const FEATURE_MIN_PLAN: Record<Feature, PlanCode> = {
   orcamentos: "inicial",
   agenda: "inicial",
   servicos: "inicial",
-  financeiro: "profissional",
-  relatorios: "profissional",
+  financeiro: "inicial",
+  relatorios: "inicial",
   equipe: "empresarial",
 };
 

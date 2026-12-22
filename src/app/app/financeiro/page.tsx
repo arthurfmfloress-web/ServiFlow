@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Alert, Badge, ButtonLink, Card, CardHeader, EmptyState, Icon, PageHeader, Stat, buttonClass } from "@/components/ui";
 import { DualBarChart } from "@/components/charts";
+import { DateInput } from "@/components/date-input";
 import { InlineForm } from "@/components/inline-form";
 import {
   deleteFinanceEntryAction,
@@ -98,21 +99,15 @@ export default async function FinanceiroPage({
         <form className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-muted">
             De
-            <input
-              type="date"
-              name="de"
-              defaultValue={from}
-              className="mt-1 block rounded-lg border border-line px-2.5 py-1.5 text-sm text-ink focus:border-brand focus:outline-none"
-            />
+            <span className="block">
+              <DateInput name="de" defaultValue={from} compact />
+            </span>
           </label>
           <label className="text-xs text-muted">
             Até
-            <input
-              type="date"
-              name="ate"
-              defaultValue={to}
-              className="mt-1 block rounded-lg border border-line px-2.5 py-1.5 text-sm text-ink focus:border-brand focus:outline-none"
-            />
+            <span className="block">
+              <DateInput name="ate" defaultValue={to} compact />
+            </span>
           </label>
           <label className="text-xs text-muted">
             Tipo

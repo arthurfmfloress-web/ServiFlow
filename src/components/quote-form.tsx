@@ -1,7 +1,8 @@
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, Field, Input, Select, Textarea } from "@/components/ui";
-import { centsToInput, toDateInput } from "@/lib/format";
+import { DateInput } from "@/components/date-input";
+import { centsToInput } from "@/lib/format";
 import { QUOTE_STATUS_LABEL } from "@/lib/types";
 import type { FormState } from "@/lib/validation";
 
@@ -93,13 +94,8 @@ export function QuoteForm({
 
         <Card className="p-5">
           <div className="space-y-4">
-            <Field label="Validade" htmlFor="valid_until" hint="Orçamentos vencidos passam para o status Expirado.">
-              <Input
-                id="valid_until"
-                name="valid_until"
-                type="date"
-                defaultValue={toDateInput(quote?.valid_until)}
-              />
+            <Field label="Validade" htmlFor="valid_until" hint="Formato dd/mm/aaaa. Orçamentos vencidos passam para o status Expirado.">
+              <DateInput id="valid_until" name="valid_until" defaultValue={quote?.valid_until} />
             </Field>
             <Field label="Status" htmlFor="status">
               <Select id="status" name="status" defaultValue={quote?.status ?? "rascunho"}>

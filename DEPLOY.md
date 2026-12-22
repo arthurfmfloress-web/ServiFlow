@@ -146,3 +146,14 @@ Se o plano não mudar, veja **Vercel → Deployments → Functions → Logs** e 
 | `NEXT_PUBLIC_SITE_URL` | recomendada | URL pública para retorno e webhook |
 | `PG_POOL_MAX` | opcional | conexões por instância (padrão 5) |
 | `PAYMENT_WEBHOOK_SECRET` | opcional | webhook genérico `/api/webhooks/payments` |
+| `WHATSAPP_ACCESS_TOKEN` | opcional | token da WhatsApp Business Cloud API (Meta) |
+| `WHATSAPP_PHONE_NUMBER_ID` | opcional | ID do número de WhatsApp Business |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | opcional | e-mail exibido no site e nas páginas legais |
+
+## Integrações opcionais
+
+- **NFS-e (Focus NFe)**: cada empresa salva o próprio token em `/app/notas`, com CNPJ, código IBGE do município e código de serviço. Use o ambiente de homologação para testar.
+- **WhatsApp Business API**: defina `WHATSAPP_ACCESS_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID` na Vercel e faça Redeploy. Sem as variáveis, o app continua usando links `wa.me`. A API oficial entrega texto livre somente se o cliente iniciou a conversa nas últimas 24 horas; fora desse prazo é preciso usar um template aprovado pela Meta.
+- **Google Calendar e Outlook**: cada empresa tem um endereço ICS privado em Configurações. Não precisa de chave de API.
+- **Logotipo**: o upload é feito no navegador (imagem reduzida para até 420px) e salvo no banco da empresa. Não precisa de serviço de armazenamento externo.
+- **PWA**: o app pode ser instalado no celular. Os ícones ficam em `public/icons/`.

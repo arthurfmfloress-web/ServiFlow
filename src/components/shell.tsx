@@ -22,10 +22,15 @@ const NAV: NavItem[] = [
   { href: "/app/agenda", label: "Agenda", icon: "calendar", feature: "agenda" },
   { href: "/app/servicos", label: "Serviços", icon: "services", feature: "servicos" },
   { href: "/app/financeiro", label: "Financeiro", icon: "finance", feature: "financeiro" },
+  { href: "/app/materiais", label: "Materiais", icon: "box" },
+  { href: "/app/contratos", label: "Contratos", icon: "repeat" },
+  { href: "/app/notas", label: "Notas fiscais", icon: "invoice" },
   { href: "/app/relatorios", label: "Relatórios", icon: "reports", feature: "relatorios" },
   { href: "/app/equipe", label: "Equipe", icon: "team", feature: "equipe" },
   { href: "/app/configuracoes", label: "Configurações", icon: "settings" },
 ];
+
+const MOBILE_HREFS = ["/app", "/app/orcamentos", "/app/agenda", "/app/servicos"];
 
 export function AppShell({
   children,
@@ -33,6 +38,7 @@ export function AppShell({
   userEmail,
   userRole,
   companyName,
+  logoUrl,
   plan,
   features,
   isPlatformAdmin,
@@ -43,6 +49,7 @@ export function AppShell({
   userEmail: string;
   userRole: string;
   companyName: string;
+  logoUrl?: string | null;
   plan: PlanCode;
   features: Feature[];
   isPlatformAdmin: boolean;
@@ -52,6 +59,9 @@ export function AppShell({
   const [open, setOpen] = useState(false);
 
   const visible = NAV.filter((item) => !item.feature || features.includes(item.feature));
+  const mobileItems = MOBILE_HREFS.map((href) => visible.find((item) => item.href === href)).filter(
+    (item): item is NavItem => Boolean(item),
+  );
 
   const nav = (
     <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-3">
@@ -109,7 +119,17 @@ export function AppShell({
         </button>
       </div>
       <div className="mx-3 mb-2 rounded-xl bg-white/5 px-3 py-2.5">
-        <p className="truncate text-[0.8rem] font-medium text-white">{companyName}</p>
+        <div className="flex items-center gap-2">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logoUrl}
+              alt=""
+              className="h-6 w-6 shrink-0 rounded bg-white object-contain p-0.5"
+            />
+          ) : null}
+          <p className="truncate text-[0.8rem] font-medium text-white">{companyName}</p>
+        </div>
         <p className="mt-0.5 text-[0.7rem] text-white/50">Plano {PLAN_LABEL[plan]}</p>
       </div>
       {nav}
@@ -173,10 +193,41 @@ export function AppShell({
           <Badge tone={plan === "empresarial" ? "brand" : "neutral"}>
             Plano {PLAN_LABEL[plan]}
           </Badge>
-          <span className="hidden text-xs text-muted sm:block capitalize">{userRole}</span>
+          <span className="hidden text-xs text-muted capitalize sm:block">{userRole}</span>
         </header>
-        <main className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1200px] px-4 py-6 pb-24 sm:px-6 lg:py-8 lg:pb-8">
+          {children}
+        </main>
       </div>
+
+      {/* Bottom navigation for phones: faster access while working in the field. */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        {mobileItems.map((item) => {
+          const active =
+            item.href === "/app" ? pathname === "/app" : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex flex-col items-center gap-0.5 py-2.5 text-[0.65rem]",
+                active ? "text-brand" : "text-muted",
+              )}
+            >
+              <Icon name={item.icon} className="h-5 w-5" />
+              {item.label}
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex flex-col items-center gap-0.5 py-2.5 text-[0.65rem] text-muted"
+        >
+          <Icon name="menu" className="h-5 w-5" />
+          Menu
+        </button>
+      </nav>
     </div>
   );
 }

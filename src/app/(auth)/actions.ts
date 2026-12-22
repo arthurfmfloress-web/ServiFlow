@@ -48,8 +48,8 @@ export async function registerAction(_state: FormState, formData: FormData): Pro
     [tenantId, company, slug],
   );
   await rows(
-    `insert into users (id, tenant_id, name, email, password_hash, role)
-     values ($1,$2,$3,$4,$5,'owner')`,
+    `insert into users (id, tenant_id, name, email, password_hash, role, terms_accepted_at)
+     values ($1,$2,$3,$4,$5,'owner', now())`,
     [userId, tenantId, name, email, hashPassword(password)],
   );
   await logActivity({

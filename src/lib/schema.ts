@@ -193,6 +193,90 @@ create table if not exists webhook_events (
   provider text not null,
   received_at timestamptz not null default now()
 );
+
+-- v2: fiscal data, calendar feed, stock, contracts, invoices, contact messages.
+alter table tenants add column if not exists calendar_token text;
+alter table tenants add column if not exists cnpj text;
+alter table tenants add column if not exists municipal_registration text;
+alter table tenants add column if not exists city_code text;
+alter table tenants add column if not exists service_code text;
+alter table tenants add column if not exists fiscal_token text;
+alter table tenants add column if not exists fiscal_env text not null default 'homologacao';
+alter table users add column if not exists terms_accepted_at timestamptz;
+
+create table if not exists materials (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  name text not null,
+  unit text not null default 'un',
+  quantity numeric(14,3) not null default 0,
+  min_quantity numeric(14,3) not null default 0,
+  cost_cents integer not null default 0,
+  notes text,
+  created_at timestamptz not null default now()
+);
+create index if not exists materials_tenant_idx on materials (tenant_id, name);
+
+create table if not exists stock_movements (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  material_id uuid not null references materials(id) on delete cascade,
+  kind text not null check (kind in ('entrada','saida')),
+  quantity numeric(14,3) not null check (quantity > 0),
+  reason text,
+  service_id uuid references services(id) on delete set null,
+  created_by uuid references users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists stock_movements_tenant_idx on stock_movements (tenant_id, created_at desc);
+
+create table if not exists contracts (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  client_id uuid not null references clients(id) on delete cascade,
+  name text not null,
+  description text,
+  amount_cents integer not null default 0,
+  frequency text not null default 'mensal'
+    check (frequency in ('semanal','mensal','bimestral','trimestral','semestral','anual')),
+  next_run date not null,
+  status text not null default 'ativo' check (status in ('ativo','pausado','cancelado')),
+  last_generated_at timestamptz,
+  created_by uuid references users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists contracts_tenant_idx on contracts (tenant_id, status, next_run);
+
+create table if not exists invoices (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  client_id uuid not null references clients(id) on delete cascade,
+  service_id uuid references services(id) on delete set null,
+  kind text not null default 'nfse' check (kind in ('nfse')),
+  reference text not null,
+  description text not null,
+  amount_cents integer not null,
+  status text not null default 'pendente'
+    check (status in ('pendente','processando','autorizada','rejeitada','cancelada')),
+  number text,
+  provider_message text,
+  pdf_url text,
+  xml_url text,
+  created_by uuid references users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  issued_at timestamptz
+);
+create unique index if not exists invoices_reference_key on invoices (tenant_id, reference);
+create index if not exists invoices_tenant_idx on invoices (tenant_id, created_at desc);
+
+create table if not exists contact_messages (
+  id uuid primary key,
+  name text not null,
+  email text not null,
+  company text,
+  message text not null,
+  created_at timestamptz not null default now()
+);
 `;
 
 /** RLS policies for Supabase deployments. Kept separate so local dev can skip them. */
@@ -200,7 +284,7 @@ export const RLS_SQL = `
 do $$
 declare t text;
 begin
-  foreach t in array array['clients','quotes','services','service_events','appointments','finance_entries','activity_log','subscription_events']
+  foreach t in array array['clients','quotes','services','service_events','appointments','finance_entries','activity_log','subscription_events','materials','stock_movements','contracts','invoices']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists %I on %I', t || '_tenant_isolation', t);
@@ -225,11 +309,18 @@ export const PLAN_SEED = [
     price_cents: 2990,
     sort: 1,
     features: [
-      "Cadastro de clientes",
+      "Cadastro de clientes e histórico",
       "Orçamentos em PDF",
       "Agenda diária, semanal e mensal",
-      "Controle básico de serviços",
+      "Ciclo completo de serviços",
+      "Controle financeiro completo",
+      "Relatórios e exportação",
+      "Controle de materiais e estoque",
+      "Contratos e serviços recorrentes",
+      "NFS-e com a sua conta Focus NFe",
+      "Sincronização com Google Calendar e Outlook",
       "3 usuários",
+      "Suporte por e-mail",
     ],
   },
   {
@@ -239,10 +330,10 @@ export const PLAN_SEED = [
     sort: 2,
     features: [
       "Todos os recursos do Inicial",
-      "Controle financeiro completo",
-      "Relatórios e exportação",
-      "Histórico completo de serviços",
+      "Envio por WhatsApp Business API",
       "Usuários ilimitados no plano",
+      "Histórico completo de serviços",
+      "Suporte prioritário",
     ],
   },
   {

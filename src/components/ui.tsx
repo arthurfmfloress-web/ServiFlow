@@ -133,6 +133,24 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M4 21h16" />
     </>
   ),
+  box: (
+    <>
+      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+      <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
+    </>
+  ),
+  repeat: (
+    <>
+      <path d="M4 11V9a4 4 0 0 1 4-4h9M14 2l3 3-3 3" />
+      <path d="M20 13v2a4 4 0 0 1-4 4H7M10 22l-3-3 3-3" />
+    </>
+  ),
+  invoice: (
+    <>
+      <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+      <path d="M9 8h6M9 12h6M9 16h3" />
+    </>
+  ),
 };
 
 export function Icon({

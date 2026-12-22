@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, CardHeader, Icon, PageHeader, Stat, buttonClass } from "@/components/ui";
 import { BarChart, DualBarChart } from "@/components/charts";
+import { DateInput } from "@/components/date-input";
 import { requireApp } from "@/lib/access";
 import { rows } from "@/lib/db";
 import { getFinanceSummary } from "@/lib/data";
@@ -92,21 +93,15 @@ export default async function RelatoriosPage({
         <form className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-muted">
             De
-            <input
-              type="date"
-              name="de"
-              defaultValue={from}
-              className="mt-1 block rounded-lg border border-line px-2.5 py-1.5 text-sm text-ink focus:border-brand focus:outline-none"
-            />
+            <span className="block">
+              <DateInput name="de" defaultValue={from} compact />
+            </span>
           </label>
           <label className="text-xs text-muted">
             Até
-            <input
-              type="date"
-              name="ate"
-              defaultValue={to}
-              className="mt-1 block rounded-lg border border-line px-2.5 py-1.5 text-sm text-ink focus:border-brand focus:outline-none"
-            />
+            <span className="block">
+              <DateInput name="ate" defaultValue={to} compact />
+            </span>
           </label>
           <button type="submit" className={buttonClass("outline", "sm")}>Aplicar período</button>
           <span className="text-xs text-muted">Período: {dateBR(from)} a {dateBR(to)}</span>

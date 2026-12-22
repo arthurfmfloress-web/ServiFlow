@@ -8,7 +8,8 @@ import { one } from "@/lib/db";
 import { brl, dateBR, dateTimeBR } from "@/lib/format";
 import { STATUS_TONE } from "@/lib/permissions";
 import { QUOTE_STATUS_LABEL, type Client, type Quote } from "@/lib/types";
-import { buildLink, templateMessage } from "@/lib/whatsapp";
+import { buildLink, templateMessage, whatsappApiConfigured } from "@/lib/whatsapp";
+import { WhatsAppSend } from "@/components/whatsapp-send";
 
 export default async function OrcamentoDetalhePage({ params }: { params: Promise<{ id: string }> }) {
   const session = await requireApp("orcamentos");
@@ -129,11 +130,16 @@ export default async function OrcamentoDetalhePage({ params }: { params: Promise
             </dl>
           </Card>
 
-          {wa ? (
+          {client ? (
             <Card>
               <CardHeader title="Mensagem pronta para o WhatsApp" description="Revise antes de enviar ao cliente." />
               <div className="p-5">
                 <p className="rounded-xl bg-canvas p-3 text-sm text-muted">{message}</p>
+                <WhatsAppSend
+                  phone={client.whatsapp || client.phone}
+                  message={message}
+                  apiEnabled={whatsappApiConfigured()}
+                />
               </div>
             </Card>
           ) : null}

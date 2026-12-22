@@ -3,6 +3,7 @@ import { Badge, ButtonLink, Card, CardHeader, EmptyState, Icon, PageHeader, Stat
 import { BarChart } from "@/components/charts";
 import { ActionCenter } from "@/components/action-center";
 import { Onboarding } from "@/components/onboarding";
+import { GuidedTour } from "@/components/guided-tour";
 import { requireApp } from "@/lib/access";
 import { getDashboard } from "@/lib/data";
 import { getActionCenter, getOnboarding } from "@/lib/pendencias";
@@ -55,7 +56,10 @@ export default async function DashboardPage() {
       ) : null}
 
       {onboarding.done < onboarding.total ? (
-        <Onboarding steps={onboarding.steps} done={onboarding.done} total={onboarding.total} />
+        <>
+          <GuidedTour />
+          <Onboarding steps={onboarding.steps} done={onboarding.done} total={onboarding.total} />
+        </>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

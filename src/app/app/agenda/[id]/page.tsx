@@ -11,7 +11,8 @@ import { one } from "@/lib/db";
 import { dateTimeBR } from "@/lib/format";
 import { STATUS_TONE } from "@/lib/permissions";
 import { APPOINTMENT_STATUS_LABEL, type AppointmentStatus } from "@/lib/types";
-import { buildLink, templateMessage } from "@/lib/whatsapp";
+import { buildLink, templateMessage, whatsappApiConfigured } from "@/lib/whatsapp";
+import { WhatsAppSend } from "@/components/whatsapp-send";
 
 export default async function AgendamentoDetalhePage({
   params,
@@ -142,6 +143,16 @@ export default async function AgendamentoDetalhePage({
                 confirm="Cancelar este agendamento?"
               />
             </div>
+          </Card>
+
+          <Card className="p-5">
+            <h2 className="text-sm font-semibold text-ink">Mensagem para o cliente</h2>
+            <p className="mt-2 rounded-xl bg-canvas p-3 text-xs text-muted">{message}</p>
+            <WhatsAppSend
+              phone={appointment.client_whatsapp || appointment.client_phone}
+              message={message}
+              apiEnabled={whatsappApiConfigured()}
+            />
           </Card>
 
           <Card className="p-5">

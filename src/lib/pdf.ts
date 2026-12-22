@@ -34,6 +34,28 @@ export async function buildQuotePdf(input: {
     font: bold,
     color: rgb(1, 1, 1),
   });
+
+  // Company logo uploaded in Configurações (stored as a data URL).
+  try {
+    const logo = tenant.logo_url ?? "";
+    const match = /^data:image\/(png|jpeg|jpg);base64,(.+)$/.exec(logo);
+    if (match) {
+      const bytes = Buffer.from(match[2], "base64");
+      const image = match[1] === "png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+      page.drawImage(image, { x: 595 - margin - 48, y: 786, width: 44, height: 44 });
+      page.drawRectangle({
+        x: 595 - margin - 48,
+        y: 786,
+        width: 44,
+        height: 44,
+        color: rgb(1, 1, 1),
+        opacity: 0.92,
+      });
+      page.drawImage(image, { x: 595 - margin - 47, y: 787, width: 42, height: 42 });
+    }
+  } catch (error) {
+    console.error("[pdf] não foi possível desenhar o logotipo", error);
+  }
   page.drawText(tenant.name.slice(0, 60), {
     x: margin,
     y: 786,
@@ -52,8 +74,8 @@ export async function buildQuotePdf(input: {
     });
   });
   page.drawText(`Orçamento ${quote.number}`, {
-    x: 595 - margin - bold.widthOfTextAtSize(`Orçamento ${quote.number}`, 13),
-    y: 800,
+    x: 340,
+    y: 820,
     size: 13,
     font: bold,
     color: rgb(1, 1, 1),

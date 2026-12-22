@@ -11,7 +11,7 @@ export interface DbDriver {
 }
 
 /** Bump this when SCHEMA_SQL changes. New statements must be additive (if not exists). */
-const SCHEMA_VERSION = "1";
+const SCHEMA_VERSION = "2";
 const LOCK_KEY = 9153301;
 
 const connectionString = (process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "").trim();
@@ -45,6 +45,21 @@ async function prepare(driver: DbDriver): Promise<void> {
        on conflict (key) do update set value = excluded.value`,
       [SCHEMA_VERSION],
     );
+    // v2: the Inicial plan now includes Financeiro and Relatórios.
+    const inicial = PLAN_SEED.find((plan) => plan.code === "inicial");
+    if (inicial) {
+      const oldFeatures = [
+        "Cadastro de clientes",
+        "Orçamentos em PDF",
+        "Agenda diária, semanal e mensal",
+        "Controle básico de serviços",
+        "3 usuários",
+      ];
+      await driver.query(
+        `update plans set features = $1::jsonb where code = 'inicial' and features = $2::jsonb`,
+        [JSON.stringify(inicial.features), JSON.stringify(oldFeatures)],
+      );
+    }
   }
 
   for (const plan of PLAN_SEED) {

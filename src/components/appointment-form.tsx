@@ -1,6 +1,7 @@
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, Field, Input, Select, Textarea } from "@/components/ui";
+import { DateInput } from "@/components/date-input";
 import { toDateInput } from "@/lib/format";
 import { APPOINTMENT_STATUS_LABEL } from "@/lib/types";
 import type { FormState } from "@/lib/validation";
@@ -73,11 +74,10 @@ export function AppointmentForm({
               <Input id="title" name="title" required defaultValue={defaults?.title ?? ""} placeholder="Ex.: Manutenção preventiva" />
             </Field>
           </div>
-          <Field label="Data *" htmlFor="date">
-            <Input
+          <Field label="Data *" htmlFor="date" hint="Formato dd/mm/aaaa.">
+            <DateInput
               id="date"
               name="date"
-              type="date"
               required
               defaultValue={defaults?.starts_at ? toDateInput(defaults.starts_at) : ""}
             />

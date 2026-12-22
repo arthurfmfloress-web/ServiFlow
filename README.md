@@ -63,11 +63,21 @@ Toda consulta usa `tenant_id` da sessão. As políticas de Row Level Security fi
 
 | Plano | Preço | Recursos |
 | --- | --- | --- |
-| Inicial | R$ 29,90 | Clientes, orçamentos, agenda, serviços |
-| Profissional | R$ 59,90 | + Financeiro, relatórios, histórico |
+| Inicial | R$ 29,90 | Clientes, orçamentos, agenda, serviços, financeiro, relatórios, estoque, contratos e NFS-e |
+| Profissional | R$ 59,90 | + WhatsApp Business API, usuários ilimitados, suporte prioritário |
 | Empresarial | R$ 99,90 | + Equipe e permissões |
 
 O bloqueio de módulos é feito no servidor (`src/lib/access.ts`), não apenas na interface.
+
+## Recursos adicionais
+
+- **PWA**: `src/app/manifest.ts`, `public/sw.js` e `public/icons/`. O app pode ser instalado no celular.
+- **Materiais e estoque**: `/app/materiais` (entradas, saídas e aviso de estoque baixo).
+- **Contratos recorrentes**: `/app/contratos` gera contas a receber no financeiro.
+- **NFS-e**: `/app/notas` integra com a Focus NFe usando o token da própria empresa.
+- **Sincronização de agenda**: feed ICS em `/api/calendar/<token>.ics` para Google Calendar e Outlook.
+- **WhatsApp Business API**: envio oficial em `/api/whatsapp/send` quando `WHATSAPP_ACCESS_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID` estão definidos.
+- **Datas brasileiras**: componente `DateInput` (dd/mm/aaaa) usado nos formulários e filtros.
 
 ## Banco: local e produção
 

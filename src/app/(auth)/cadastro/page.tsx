@@ -42,6 +42,25 @@ export default async function CadastroPage() {
               autoComplete="new-password"
             />
           </Field>
+          <label className="flex items-start gap-2.5 rounded-xl bg-canvas p-3 text-xs leading-relaxed text-muted">
+            <input
+              type="checkbox"
+              name="accept"
+              required
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-line accent-brand"
+            />
+            <span>
+              Li e aceito os{" "}
+              <Link href="/termos" target="_blank" className="font-medium text-brand hover:underline">
+                Termos de Uso
+              </Link>{" "}
+              e a{" "}
+              <Link href="/privacidade" target="_blank" className="font-medium text-brand hover:underline">
+                Política de Privacidade
+              </Link>
+              .
+            </span>
+          </label>
           <SubmitButton pendingLabel="Criando conta..." className="w-full">
             Criar conta e começar
           </SubmitButton>
@@ -49,8 +68,7 @@ export default async function CadastroPage() {
       </div>
 
       <p className="mt-4 text-xs text-muted">
-        Ao criar a conta você aceita os termos de uso da plataforma. O plano inicial tem 14 dias
-        de teste.
+        O plano inicial tem 14 dias de teste e já inclui Financeiro, Relatórios e NFS-e.
       </p>
       <p className="mt-4 text-sm text-muted">
         Já tem conta?{" "}

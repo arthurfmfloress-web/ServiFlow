@@ -1,5 +1,4 @@
 import { AppShell } from "@/components/shell";
-import { logoutAction } from "@/app/(auth)/actions";
 import { requireApp } from "@/lib/access";
 import { planHasFeature, type Feature } from "@/lib/permissions";
 
@@ -19,7 +18,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       plan={session.tenant.plan_code}
       features={features}
       isPlatformAdmin={session.is_platform_admin}
-      logoutAction={logoutAction}
     >
       {children}
     </AppShell>

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Icon, Logo } from "@/components/ui";
-import { logoutAction } from "@/app/(auth)/actions";
 import { requirePlatformAdmin } from "@/lib/auth";
 
 const NAV = [
@@ -40,7 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <p className="text-xs font-medium text-white">{admin.name}</p>
               <p className="text-[0.7rem] text-white/50">{admin.email}</p>
             </div>
-            <form action={logoutAction}>
+            <form action="/api/logout" method="post">
               <button
                 type="submit"
                 className="rounded-lg border border-white/15 px-2.5 py-1.5 text-xs text-white/70 hover:bg-white/10 hover:text-white"

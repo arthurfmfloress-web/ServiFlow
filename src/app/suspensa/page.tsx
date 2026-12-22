@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Card, Logo } from "@/components/ui";
-import { logoutAction } from "@/app/(auth)/actions";
 
 export default function ContaSuspensaPage() {
   return (
@@ -15,7 +14,7 @@ export default function ContaSuspensaPage() {
           regularizar a assinatura e liberar o sistema.
         </p>
         <div className="mt-6 flex flex-col gap-2">
-          <form action={logoutAction}>
+          <form action="/api/logout" method="post">
             <button
               type="submit"
               className="w-full rounded-xl border border-line px-4 py-2.5 text-sm text-ink hover:bg-canvas"

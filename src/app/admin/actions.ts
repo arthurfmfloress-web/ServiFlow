@@ -89,6 +89,30 @@ export async function updatePlanAction(_state: FormState, formData: FormData): P
   return { success: `Plano ${name} atualizado.` };
 }
 
+export async function setPlatformAdminAction(formData: FormData): Promise<void> {
+  const admin = await requirePlatformAdmin();
+  const userId = String(formData.get("id") ?? "");
+  const makeAdmin = String(formData.get("value") ?? "") === "true";
+  if (!userId || userId === admin.id) return;
+
+  const user = await one<{ name: string; email: string; tenant_id: string | null }>(
+    "select name, email, tenant_id from users where id = $1",
+    [userId],
+  );
+  if (!user) return;
+
+  await rows("update users set is_platform_admin = $1 where id = $2", [makeAdmin, userId]);
+  await logActivity({
+    tenantId: user.tenant_id,
+    userId: admin.id,
+    action: makeAdmin ? "tornou administrador da plataforma" : "removeu administrador da plataforma",
+    entity: "usuário",
+    entityId: userId,
+    detail: `${user.name} <${user.email}>`,
+  });
+  revalidatePath("/admin/usuarios");
+}
+
 export async function toggleTenantAdminNoteAction(formData: FormData): Promise<void> {
   const admin = await requirePlatformAdmin();
   const tenantId = String(formData.get("id") ?? "");

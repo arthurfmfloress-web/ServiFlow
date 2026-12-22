@@ -6,6 +6,7 @@ import { requirePlatformAdmin } from "@/lib/auth";
 const NAV = [
   { href: "/admin", label: "Visão geral", icon: "dashboard" },
   { href: "/admin/empresas", label: "Empresas", icon: "building" },
+  { href: "/admin/usuarios", label: "Usuários", icon: "team" },
   { href: "/admin/planos", label: "Planos", icon: "reports" },
 ];
 

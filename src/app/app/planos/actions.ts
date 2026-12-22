@@ -7,7 +7,7 @@ import { one, rows } from "@/lib/db";
 import { requireApp } from "@/lib/access";
 import { requireRole } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
-import { createCheckoutPreference, mercadoPagoConfigured } from "@/lib/mercadopago";
+import { createCheckoutLink, asaasConfigured } from "@/lib/asaas";
 
 const PLAN_CODES = ["inicial", "profissional", "empresarial"];
 
@@ -47,7 +47,7 @@ export async function startCheckoutAction(formData: FormData): Promise<void> {
   const planCode = String(formData.get("plan") ?? "");
   if (!PLAN_CODES.includes(planCode)) return;
 
-  if (!mercadoPagoConfigured()) {
+  if (!asaasConfigured()) {
     redirect("/app/planos?erro=config");
   }
 
@@ -64,17 +64,16 @@ export async function startCheckoutAction(formData: FormData): Promise<void> {
   const proto = headerList.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   const origin = `${proto}://${host}`;
 
-  let initPoint: string;
+  let checkoutUrl: string;
   try {
-    const preference = await createCheckoutPreference({
+    const link = await createCheckoutLink({
       tenantId: session.tenant.id,
       planCode,
       planName: plan.name,
       priceCents: plan.price_cents,
-      payerEmail: session.email,
       origin,
     });
-    initPoint = preference.initPoint;
+    checkoutUrl = link.url;
     await rows(
       `insert into subscription_events (id, tenant_id, kind, plan_code, status, provider_ref, payload)
        values ($1,$2,'checkout_created',$3,'pending',$4,$5::jsonb)`,
@@ -82,14 +81,14 @@ export async function startCheckoutAction(formData: FormData): Promise<void> {
         randomUUID(),
         session.tenant.id,
         planCode,
-        preference.preferenceId,
-        JSON.stringify({ preference_id: preference.preferenceId }),
+        link.linkId,
+        JSON.stringify({ payment_link_id: link.linkId }),
       ],
     );
   } catch (error) {
-    console.error("[mercadopago] falha ao criar checkout", error);
+    console.error("[asaas] falha ao criar checkout", error);
     redirect("/app/planos?erro=provedor");
   }
 
-  redirect(initPoint);
+  redirect(checkoutUrl);
 }

@@ -1,6 +1,6 @@
 # Colocar o ServiFlow no ar
 
-Ordem: **Vercel → Mercado Pago → Supabase**.
+Ordem: **Vercel → Asaas → Supabase**.
 
 Sobre a ordem: a Vercel precisa do banco no passo 3 para o app funcionar. Faça os passos 1 e 2
 primeiro e o passo 3 por último. Depois do passo 3, clique em **Redeploy** na Vercel. Enquanto o
@@ -29,64 +29,69 @@ A URL do projeto (algo como `serviflow.vercel.app`) é a sua `NEXT_PUBLIC_SITE_U
 
 ---
 
-## 2. Mercado Pago (gateway, pessoa física)
+## 2. Asaas (gateway, pessoa física)
 
-O Checkout Pro funciona com conta de pessoa física (CPF). O comprador digita o CPF na tela do
-Mercado Pago. Você não precisa de CNPJ para começar.
+O link de pagamento do Asaas funciona com conta de pessoa física (CPF). O cliente escolhe Pix,
+cartão ou boleto na página do Asaas. Você não precisa de CNPJ para começar.
 
-### 2.1 Criar a aplicação
+### 2.1 Criar a conta e a chave de API
 
-1. Entre em https://www.mercadopago.com.br com sua conta.
-2. Abra https://www.mercadopago.com.br/developers/panel/app → **Criar aplicação**.
-   - Nome: `ServiFlow`
-   - Modelo de integração: **Pagamentos online** → **Checkout Pro**
-3. Abra a aplicação → **Credenciais de produção**. Copie o **Access token**
-   (começa com `APP_USR-`).
-   - Use as credenciais de **teste** primeiro, se quiser testar sem dinheiro real.
-4. Abra **Webhooks → Configurar notificações**.
-   - URL: `https://SEU-PROJETO.vercel.app/api/webhooks/mercadopago`
-   - Eventos: marque **Pagamentos**.
-   - Copie a **chave secreta** (Assinatura secreta).
+1. Entre em https://www.asaas.com e crie a conta (CPF).
+2. No painel, abra **Integrações → Chave de API** (ou **Configurações → API**).
+3. Copie a **chave de API** (começa com `$aact_`).
+   - Para testar sem dinheiro real, use a chave do **Sandbox** e defina
+     `ASAAS_API_URL=https://api-sandbox.asaas.com/v3`.
 
-### 2.2 Variáveis na Vercel
+### 2.2 Configurar o webhook
+
+1. No painel do Asaas, abra **Configurações → Webhooks** → **Adicionar webhook**.
+2. URL: `https://SEU-PROJETO.vercel.app/api/webhooks/asaas`
+3. Token de autenticação: invente uma senha longa e copie. O Asaas envia esse valor no cabeçalho
+   `asaas-access-token`. O app recusa notificações sem ele.
+4. Eventos: marque **Cobranças → Recebida, Confirmada, Vencida e Estornada**.
+5. Salve.
+
+### 2.3 Variáveis na Vercel
 
 **Settings → Environment Variables** (Production e Preview):
 
 | Nome | Valor |
 | --- | --- |
-| `MERCADOPAGO_ACCESS_TOKEN` | o access token `APP_USR-...` |
-| `MERCADOPAGO_WEBHOOK_SECRET` | a chave secreta do webhook |
+| `ASAAS_API_KEY` | a chave de API `$aact_...` |
+| `ASAAS_WEBHOOK_TOKEN` | o token que você definiu no webhook |
 | `NEXT_PUBLIC_SITE_URL` | `https://SEU-PROJETO.vercel.app` |
 
 Clique em **Redeploy** para as variáveis entrarem no ar.
 
-### 2.3 Testar
+### 2.4 Testar
 
-1. Entre no app com o usuário **proprietário** da empresa.
-2. Abra **Planos**. O botão agora diz **Assinar …** e leva ao Mercado Pago.
-3. Pague com Pix ou cartão de teste.
-4. O Mercado Pago chama `/api/webhooks/mercadopago`. O app valida a assinatura, consulta o
-   pagamento e ativa o plano por 1 mês.
-5. Confira em **Planos** (plano atual e data de vigência) e em `/admin/empresas`.
+1. Rode `ASAAS_API_KEY="$aact_..." node scripts/check-asaas.mjs` e confirme "Chave válida".
+2. Entre no app com o usuário **proprietário** da empresa.
+3. Abra **Planos**. O botão agora diz **Assinar …** e leva ao Asaas.
+4. Pague com Pix ou cartão.
+5. O Asaas chama `/api/webhooks/asaas`. O app valida o token, consulta o pagamento e ativa o
+   plano por 1 mês.
+6. Confira em **Planos** (plano atual e data de vigência) e em `/admin/empresas`.
 
-Se o plano não mudar, veja **Vercel → Deployments → Functions → Logs** e procure `mercadopago`.
+Se o plano não mudar, veja **Vercel → Deployments → Functions → Logs** e procure `asaas`.
 
-### 2.4 O que o código faz
+### 2.5 O que o código faz
 
-- `src/lib/mercadopago.ts`: cria o checkout, consulta o pagamento e valida a assinatura
-  HMAC-SHA256 (`id:<data.id>;request-id:<x-request-id>;ts:<ts>;`, tolerância de 5 minutos).
-- `src/app/api/webhooks/mercadopago/route.ts`: recebe a notificação, ignora repetidas
+- `src/lib/asaas.ts`: cria o link de pagamento (`POST /v3/paymentLinks`), consulta o pagamento
+  (`GET /v3/payments/{id}`) e valida o cabeçalho `asaas-access-token`.
+- `src/app/api/webhooks/asaas/route.ts`: recebe a notificação, ignora repetidas
   (`webhook_events`), ativa o plano por 30 dias e grava o evento em `subscription_events`.
-- O webhook responde 401 para assinatura inválida e 500 para erro temporário, para o Mercado Pago
-  tentar de novo.
+- O webhook responde 401 para token inválido e 500 para erro temporário, para o Asaas tentar de
+  novo.
+- A referência do link (`empresa:plano:data`) viaja no campo `externalReference` e volta no
+  webhook.
 
-### 2.5 Limites deste desenho
+### 2.6 Limites deste desenho
 
 - A cobrança é **avulsa por mês**. O cliente paga de novo quando quiser renovar. Cobrança
-  automática (assinatura recorrente) usa outro produto do Mercado Pago (`preapproval`) e não está
-  implementada.
-- Não há estorno automático no app. Estorno é feito no painel do Mercado Pago; o webhook marca o
-  plano como `canceled`.
+  automática (assinatura recorrente) não está implementada.
+- Não há estorno automático no app. Estorno é feito no painel do Asaas; o webhook marca o plano
+  como `canceled`.
 
 ---
 
@@ -135,8 +140,9 @@ Se o plano não mudar, veja **Vercel → Deployments → Functions → Logs** e 
 | Nome | Obrigatória | Função |
 | --- | --- | --- |
 | `DATABASE_URL` | em produção | Postgres do Supabase |
-| `MERCADOPAGO_ACCESS_TOKEN` | para cobrar | cria o checkout |
-| `MERCADOPAGO_WEBHOOK_SECRET` | para cobrar | valida a notificação de pagamento |
+| `ASAAS_API_KEY` | para cobrar | cria o link de pagamento |
+| `ASAAS_WEBHOOK_TOKEN` | para cobrar | valida a notificação de pagamento |
+| `ASAAS_API_URL` | opcional | `https://api-sandbox.asaas.com/v3` para testes |
 | `NEXT_PUBLIC_SITE_URL` | recomendada | URL pública para retorno e webhook |
 | `PG_POOL_MAX` | opcional | conexões por instância (padrão 5) |
 | `PAYMENT_WEBHOOK_SECRET` | opcional | webhook genérico `/api/webhooks/payments` |

@@ -4,7 +4,7 @@ import { requestPlanChangeAction, startCheckoutAction } from "@/app/app/planos/a
 import { requireApp } from "@/lib/access";
 import { one, rows } from "@/lib/db";
 import { brl, dateBR } from "@/lib/format";
-import { mercadoPagoConfigured, webhookSecretConfigured } from "@/lib/mercadopago";
+import { asaasConfigured, webhookSecretConfigured } from "@/lib/asaas";
 import { FEATURE_LABEL, PLAN_LABEL, SUBSCRIPTION_LABEL, type Feature } from "@/lib/permissions";
 import type { Plan, PlanCode } from "@/lib/types";
 
@@ -28,7 +28,7 @@ export default async function PlanosAssinaturaPage({
     [session.tenant.id],
   );
 
-  const checkoutReady = mercadoPagoConfigured() && webhookSecretConfigured();
+  const checkoutReady = asaasConfigured() && webhookSecretConfigured();
 
   return (
     <>
@@ -49,7 +49,7 @@ export default async function PlanosAssinaturaPage({
       {params.pagamento === "sucesso" ? (
         <div className="mb-4">
           <Alert tone="success">
-            Pagamento enviado ao Mercado Pago. A liberação do plano acontece em alguns segundos,
+            Pagamento iniciado no Asaas. A liberação do plano acontece em alguns segundos,
             quando a confirmação chega. Recarregue esta página se o plano ainda não mudou.
           </Alert>
         </div>
@@ -58,7 +58,7 @@ export default async function PlanosAssinaturaPage({
       {params.pagamento === "pendente" ? (
         <div className="mb-4">
           <Alert tone="warning">
-            Pagamento pendente. O plano é liberado quando o Mercado Pago confirmar o pagamento.
+            Pagamento pendente. O plano é liberado quando o Asaas confirmar o pagamento.
           </Alert>
         </div>
       ) : null}
@@ -82,7 +82,7 @@ export default async function PlanosAssinaturaPage({
       {params.erro === "provedor" ? (
         <div className="mb-4">
           <Alert tone="danger">
-            O Mercado Pago não respondeu. Tente de novo em alguns minutos. Se o erro continuar, fale
+            O Asaas não respondeu. Tente de novo em alguns minutos. Se o erro continuar, fale
             com o suporte.
           </Alert>
         </div>
@@ -171,20 +171,19 @@ export default async function PlanosAssinaturaPage({
         </h2>
         <ul className="mt-3 space-y-2 text-sm text-muted">
           <li>
-            O pagamento é feito no Mercado Pago, com cartão, Pix ou boleto. O ServiFlow não guarda
+            O pagamento é feito no Asaas, com Pix, cartão ou boleto. O ServiFlow não guarda
             dados do seu cartão.
           </li>
           <li>
-            O plano é liberado automaticamente quando o Mercado Pago confirma o pagamento.
+            O plano é liberado automaticamente quando o Asaas confirma o pagamento.
           </li>
           <li>
             Situação do provedor:{" "}
             {checkoutReady ? (
-              <span className="text-success">Mercado Pago configurado</span>
+              <span className="text-success">Asaas configurado</span>
             ) : (
               <span className="text-warning">
-                Mercado Pago não configurado (variáveis MERCADOPAGO_ACCESS_TOKEN e
-                MERCADOPAGO_WEBHOOK_SECRET ausentes)
+                Asaas não configurado (variáveis ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN ausentes)
               </span>
             )}
             .

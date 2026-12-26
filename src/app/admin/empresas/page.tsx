@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Badge, Card, Icon, PageHeader, buttonClass } from "@/components/ui";
+import { PlanSelectForm } from "@/components/admin-plan-select";
 import { rows } from "@/lib/db";
 import { dateBR } from "@/lib/format";
-import { PLAN_LABEL, STATUS_TONE, SUBSCRIPTION_LABEL } from "@/lib/permissions";
-import type { PlanCode } from "@/lib/types";
+import { STATUS_TONE, SUBSCRIPTION_LABEL } from "@/lib/permissions";
+import type { Plan, PlanCode } from "@/lib/types";
 
 export default async function AdminEmpresasPage({
   searchParams,
@@ -14,6 +15,7 @@ export default async function AdminEmpresasPage({
   const q = (params.q ?? "").trim();
   const status = params.status ?? "todos";
 
+  const plans = await rows<Plan>("select * from plans order by sort");
   const tenants = await rows<{
     id: string;
     name: string;
@@ -90,7 +92,13 @@ export default async function AdminEmpresasPage({
                     </Link>
                     <p className="text-xs text-muted">{tenant.slug}</p>
                   </td>
-                  <td className="px-3 py-3 text-muted">{PLAN_LABEL[tenant.plan_code]}</td>
+                  <td className="px-3 py-3">
+                    <PlanSelectForm
+                      tenantId={tenant.id}
+                      current={tenant.plan_code}
+                      plans={plans}
+                    />
+                  </td>
                   <td className="px-3 py-3 text-center text-muted">{tenant.user_count}</td>
                   <td className="px-3 py-3 text-center text-muted">{tenant.client_count}</td>
                   <td className="px-3 py-3">

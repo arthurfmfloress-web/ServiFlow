@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { Badge, Card, CardHeader, PageHeader, Stat } from "@/components/ui";
 import { InlineForm } from "@/components/inline-form";
+import { PlanSelectForm } from "@/components/admin-plan-select";
 import { markCommissionPaidAction } from "@/app/admin/actions";
 import { one, rows } from "@/lib/db";
 import { brl, dateBR } from "@/lib/format";
 import { PLAN_LABEL, SUBSCRIPTION_LABEL, STATUS_TONE } from "@/lib/permissions";
-import type { PlanCode } from "@/lib/types";
+import type { Plan, PlanCode } from "@/lib/types";
 
 export default async function AdminOverviewPage() {
-  const [totals, planRows, statusRows, tenants, recentActivity, contactMessages, pendingCommissions] = await Promise.all([
+  const [totals, planRows, statusRows, tenants, recentActivity, contactMessages, pendingCommissions, plans] = await Promise.all([
     one<{ tenants: number; users: number; clients: number; services: number }>(
       `select
          (select count(*)::int from tenants) as tenants,
@@ -60,6 +61,7 @@ export default async function AdminOverviewPage() {
         order by rc.created_at desc
         limit 20`,
     ),
+    rows<Plan>("select * from plans order by sort"),
   ]);
 
   const mrr = planRows.reduce((sum, row) => sum + row.total * Number(row.price_cents), 0);
@@ -112,7 +114,11 @@ export default async function AdminOverviewPage() {
                     {tenant.user_count} usuário(s) · desde {dateBR(tenant.created_at)}
                   </p>
                 </div>
-                <Badge tone="neutral">{PLAN_LABEL[tenant.plan_code]}</Badge>
+                <PlanSelectForm
+                  tenantId={tenant.id}
+                  current={tenant.plan_code}
+                  plans={plans}
+                />
                 <Badge tone={STATUS_TONE[tenant.subscription_status] ?? "neutral"}>
                   {SUBSCRIPTION_LABEL[tenant.subscription_status] ?? tenant.subscription_status}
                 </Badge>

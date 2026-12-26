@@ -34,6 +34,7 @@ export async function setTenantPlanAction(formData: FormData): Promise<void> {
     entityId: tenantId,
     detail: `${tenant.name} → ${plan.name}`,
   });
+  revalidatePath("/admin");
   revalidatePath("/admin/empresas");
   revalidatePath(`/admin/empresas/${tenantId}`);
 }

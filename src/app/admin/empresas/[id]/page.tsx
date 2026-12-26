@@ -110,6 +110,10 @@ export default async function AdminEmpresaDetalhePage({
                 Salvar plano
               </button>
             </form>
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              A alteração manual vale na hora. A cobrança automática continua ativa: quando um
+              pagamento for confirmado, o provedor atualiza o plano de acordo com o que foi pago.
+            </p>
 
             <div className="mt-5 border-t border-line pt-4">
               <p className="text-xs text-muted">Situação da conta</p>

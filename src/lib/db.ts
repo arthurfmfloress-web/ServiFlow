@@ -11,7 +11,7 @@ export interface DbDriver {
 }
 
 /** Bump this when SCHEMA_SQL changes. New statements must be additive (if not exists). */
-const SCHEMA_VERSION = "5";
+const SCHEMA_VERSION = "6";
 const LOCK_KEY = 9153301;
 
 const connectionString = (process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "").trim();

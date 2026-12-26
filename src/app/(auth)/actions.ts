@@ -1,8 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 import { rows, one } from "@/lib/db";
+import { attributeReferral } from "@/lib/referrals";
 import {
   createPasswordReset,
   createSession,
@@ -52,13 +54,24 @@ export async function registerAction(_state: FormState, formData: FormData): Pro
      values ($1,$2,$3,$4,$5,'owner', now())`,
     [userId, tenantId, name, email, hashPassword(password)],
   );
+  // Referral attribution: hidden field from /cadastro?ref=CODE or the cookie set by /r/CODE.
+  const jar = await cookies();
+  const refCode = String(formData.get("ref") ?? "").trim() || jar.get("sf_ref")?.value || "";
+  let referredBy = false;
+  if (refCode) {
+    referredBy = await attributeReferral(tenantId, refCode).catch(() => false);
+    jar.delete("sf_ref");
+  }
+
   await logActivity({
     tenantId,
     userId,
     action: "criou",
     entity: "empresa",
     entityId: tenantId,
-    detail: `Empresa ${company} criada com período de teste de 14 dias.`,
+    detail: referredBy
+      ? `Empresa ${company} criada com período de teste de 14 dias (indicada por divulgação).`
+      : `Empresa ${company} criada com período de teste de 14 dias.`,
   });
   await createSession(userId);
   redirect("/app");

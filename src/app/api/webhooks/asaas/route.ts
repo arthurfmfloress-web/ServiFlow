@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { one, rows } from "@/lib/db";
 import { logActivity } from "@/lib/activity";
 import { getPayment, verifyWebhookToken, webhookSecretConfigured } from "@/lib/asaas";
+import { cancelReferralCommission, planPriceCents, recordReferralCommission } from "@/lib/referrals";
 
 type Webhook = {
   id?: string;
@@ -97,6 +98,21 @@ async function processPayment(paymentId: string): Promise<NextResponse> {
     entityId: tenantId,
     detail: `Asaas ${payment.id}: ${payment.status}`,
   });
+
+  // Referral commission: 15% of the monthly fee, once per paid Asaas payment.
+  const providerRef = `asaas:${payment.id}`;
+  if (approved) {
+    const priceCents = await planPriceCents(planCode || null);
+    const fallbackCents = payment.value ? Math.round(Number(payment.value) * 100) : 0;
+    await recordReferralCommission({
+      referredTenantId: tenantId,
+      planCode: planCode || null,
+      baseCents: priceCents > 0 ? priceCents : fallbackCents,
+      providerRef,
+    }).catch((error) => console.error("[asaas] falha ao registrar comissão", error));
+  } else if (refunded) {
+    await cancelReferralCommission(providerRef).catch(() => undefined);
+  }
 
   return NextResponse.json({ received: true, status: payment.status });
 }

@@ -26,6 +26,7 @@ const NAV: NavItem[] = [
   { href: "/app/contratos", label: "Contratos", icon: "repeat" },
   { href: "/app/notas", label: "Notas fiscais", icon: "invoice" },
   { href: "/app/relatorios", label: "Relatórios", icon: "reports", feature: "relatorios" },
+  { href: "/app/divulgacao", label: "Divulgação", icon: "gift" },
   { href: "/app/equipe", label: "Equipe", icon: "team", feature: "equipe" },
   { href: "/app/configuracoes", label: "Configurações", icon: "settings" },
 ];
@@ -72,13 +73,16 @@ export function AppShell({
             href={item.href}
             onClick={() => setOpen(false)}
             className={cn(
-              "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition",
+              "relative flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition",
               active
-                ? "bg-white/10 font-medium text-white"
-                : "text-white/65 hover:bg-white/5 hover:text-white",
+                ? "bg-white/[0.09] font-semibold text-white"
+                : "text-white/60 hover:bg-white/5 hover:text-white",
             )}
           >
-            <Icon name={item.icon} className="h-[18px] w-[18px]" />
+            {active ? (
+              <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-[#3fc7a5]" />
+            ) : null}
+            <Icon name={item.icon} className={cn("h-[18px] w-[18px]", active && "text-[#3fc7a5]")} />
             {item.label}
           </Link>
         );
@@ -90,8 +94,8 @@ export function AppShell({
           className={cn(
             "mt-2 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition",
             pathname.startsWith("/admin")
-              ? "bg-white/10 font-medium text-white"
-              : "text-white/65 hover:bg-white/5 hover:text-white",
+              ? "bg-white/[0.09] font-semibold text-white"
+              : "text-white/60 hover:bg-white/5 hover:text-white",
           )}
         >
           <Icon name="shield" className="h-[18px] w-[18px]" />
@@ -116,7 +120,7 @@ export function AppShell({
           <Icon name="x" className="h-5 w-5" />
         </button>
       </div>
-      <div className="mx-3 mb-2 rounded-xl bg-white/5 px-3 py-2.5">
+      <div className="mx-3 mb-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
         <div className="flex items-center gap-2">
           {logoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -133,7 +137,7 @@ export function AppShell({
       {nav}
       <div className="border-t border-white/10 p-3">
         <div className="flex items-center gap-2.5 rounded-xl px-2 py-2">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-xs font-semibold text-white">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[linear-gradient(140deg,#12947a,#0b5e4c)] text-xs font-semibold text-white">
             {userName.slice(0, 2).toUpperCase()}
           </span>
           <div className="min-w-0 flex-1">
@@ -185,7 +189,7 @@ export function AppShell({
             <Icon name="menu" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-ink">{companyName}</p>
+            <p className="truncate text-sm font-semibold text-ink">{companyName}</p>
             <p className="truncate text-xs text-muted">Gestão inteligente de serviços</p>
           </div>
           <Badge tone={plan === "empresarial" ? "brand" : "neutral"}>

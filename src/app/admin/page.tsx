@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Badge, Card, CardHeader, PageHeader, Stat } from "@/components/ui";
+import { InlineForm } from "@/components/inline-form";
+import { markCommissionPaidAction } from "@/app/admin/actions";
 import { one, rows } from "@/lib/db";
 import { brl, dateBR } from "@/lib/format";
 import { PLAN_LABEL, SUBSCRIPTION_LABEL, STATUS_TONE } from "@/lib/permissions";
 import type { PlanCode } from "@/lib/types";
 
 export default async function AdminOverviewPage() {
-  const [totals, planRows, statusRows, tenants, recentActivity, contactMessages] = await Promise.all([
+  const [totals, planRows, statusRows, tenants, recentActivity, contactMessages, pendingCommissions] = await Promise.all([
     one<{ tenants: number; users: number; clients: number; services: number }>(
       `select
          (select count(*)::int from tenants) as tenants,
@@ -42,6 +44,21 @@ export default async function AdminOverviewPage() {
     ),
     rows<{ id: string; name: string; email: string; company: string | null; message: string; created_at: string }>(
       "select id, name, email, company, message, created_at from contact_messages order by created_at desc limit 8",
+    ),
+    rows<{
+      id: string;
+      referrer_name: string;
+      referred_name: string;
+      amount_cents: number;
+      created_at: string;
+    }>(
+      `select rc.id, rt.name as referrer_name, tt.name as referred_name, rc.amount_cents, rc.created_at
+         from referral_commissions rc
+         join tenants rt on rt.id = rc.tenant_id
+         join tenants tt on tt.id = rc.referred_tenant_id
+        where rc.status = 'pendente'
+        order by rc.created_at desc
+        limit 20`,
     ),
   ]);
 
@@ -138,6 +155,36 @@ export default async function AdminOverviewPage() {
           </Card>
         </div>
       </div>
+
+      <Card className="mt-4">
+        <CardHeader
+          title="Comissões de indicação pendentes"
+          description="15% da mensalidade para quem indicou. Marque como paga após o repasse."
+        />
+        <ul className="divide-y divide-line">
+          {pendingCommissions.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+              <div className="min-w-0 flex-1">
+                <p className="text-ink">
+                  <span className="font-medium">{item.referrer_name}</span> indicou{" "}
+                  <span className="font-medium">{item.referred_name}</span>
+                </p>
+                <p className="text-xs text-muted">Gerada em {dateBR(item.created_at)}</p>
+              </div>
+              <span className="font-semibold text-brand-dark">{brl(item.amount_cents)}</span>
+              <InlineForm
+                action={markCommissionPaidAction}
+                fields={{ id: item.id }}
+                label="Marcar paga"
+                variant="outline"
+              />
+            </li>
+          ))}
+          {pendingCommissions.length === 0 ? (
+            <li className="px-5 py-6 text-sm text-muted">Nenhuma comissão pendente.</li>
+          ) : null}
+        </ul>
+      </Card>
 
       <Card className="mt-4">
         <CardHeader title="Mensagens do site" description="Mensagens enviadas pela página de contato" />

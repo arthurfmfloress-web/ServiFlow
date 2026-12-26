@@ -151,6 +151,33 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M9 8h6M9 12h6M9 16h3" />
     </>
   ),
+  gift: (
+    <>
+      <rect x="3" y="8" width="18" height="5" rx="1.5" />
+      <path d="M5 13v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M12 8v13" />
+      <path d="M12 8c-1.2-2.6-4.8-3.2-5.3-1.2C6.3 8 9 8 12 8zM12 8c1.2-2.6 4.8-3.2 5.3-1.2C17.7 8 15 8 12 8z" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2" />
+      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="9" y="9" width="11" height="12" rx="2" />
+      <path d="M5 15V5a2 2 0 0 1 2-2h8" />
+    </>
+  ),
+  share: (
+    <>
+      <circle cx="18" cy="5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="19" r="2.5" />
+      <path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" />
+    </>
+  ),
 };
 
 export function Icon({
@@ -179,16 +206,16 @@ export function Icon({
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-semibold", className)}>
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-white shadow-soft">
+      <span className="grid h-9 w-9 place-items-center rounded-[0.7rem] bg-[linear-gradient(140deg,#12947a,#0b5e4c)] text-white shadow-[0_8px_18px_-10px_rgba(15,122,99,0.9)]">
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
           <path
-            d="M4 14c3.3 0 4.5-5 8-5s4.7 5 8 5"
+            d="M4 13.5c3.3 0 4.5-5 8-5s4.7 5 8 5"
             stroke="currentColor"
             strokeWidth="2.2"
             strokeLinecap="round"
           />
           <path
-            d="M4 19c3.3 0 4.5-5 8-5s4.7 5 8 5"
+            d="M4 18.5c3.3 0 4.5-5 8-5s4.7 5 8 5"
             stroke="currentColor"
             strokeWidth="2.2"
             strokeLinecap="round"
@@ -196,7 +223,7 @@ export function Logo({ className = "" }: { className?: string }) {
           />
         </svg>
       </span>
-      <span className="text-[1.05rem] tracking-tight text-ink">
+      <span className="font-display text-[1.06rem] tracking-tight text-ink">
         Servi<span className="text-brand">Flow</span>
       </span>
     </span>
@@ -209,9 +236,10 @@ type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type ButtonSize = "sm" | "md";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-dark shadow-sm",
+  primary:
+    "bg-brand text-white hover:bg-brand-dark shadow-[0_1px_0_rgba(255,255,255,0.18)_inset,0_10px_20px_-12px_rgba(15,122,99,0.9)]",
   secondary: "bg-ink text-white hover:bg-ink-soft shadow-sm",
-  outline: "border border-line bg-surface text-ink hover:bg-canvas",
+  outline: "border border-line bg-surface text-ink hover:border-brand/40 hover:bg-canvas",
   ghost: "text-ink hover:bg-canvas",
   danger: "bg-danger text-white hover:brightness-95",
 };
@@ -223,7 +251,7 @@ const SIZES: Record<ButtonSize, string> = {
 
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md") {
   return cn(
-    "inline-flex items-center justify-center rounded-xl font-medium transition disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex items-center justify-center rounded-xl font-semibold transition active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60",
     VARIANTS[variant],
     SIZES[size],
   );
@@ -285,7 +313,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-2xl font-semibold text-ink sm:text-[1.7rem]">{title}</h1>
+        <h1 className="font-display text-2xl font-semibold text-ink sm:text-[1.75rem]">{title}</h1>
         {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -312,7 +340,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset whitespace-nowrap",
         tones[tone],
       )}
     >
@@ -431,7 +459,9 @@ export function Stat({
           </span>
         ) : null}
       </div>
-      <p className="mt-2 text-[1.45rem] font-semibold tracking-tight text-ink">{value}</p>
+      <p className="mt-2 font-display text-[1.45rem] font-semibold tracking-tight text-ink">
+        {value}
+      </p>
       {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
     </div>
   );

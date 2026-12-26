@@ -3,15 +3,21 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
-import { Field, Input } from "@/components/ui";
+import { Alert, Field, Input } from "@/components/ui";
 import { registerAction } from "@/app/(auth)/actions";
 import { getSession } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Criar conta — ServiFlow" };
 
-export default async function CadastroPage() {
+export default async function CadastroPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ref?: string }>;
+}) {
   const session = await getSession();
   if (session) redirect("/app");
+  const params = await searchParams;
+  const ref = (params.ref ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
 
   return (
     <>
@@ -20,8 +26,15 @@ export default async function CadastroPage() {
         Você será o proprietário do ambiente. Outros usuários entram depois.
       </p>
 
+      {ref ? (
+        <div className="mt-4">
+          <Alert tone="brand">Você chegou por indicação. O cadastro mantém esse vínculo.</Alert>
+        </div>
+      ) : null}
+
       <div className="mt-6">
         <ActionForm action={registerAction} className="space-y-4">
+          {ref ? <input type="hidden" name="ref" value={ref} /> : null}
           <Field label="Nome da empresa" htmlFor="company">
             <Input id="company" name="company" required placeholder="Ex.: Clima Certo Refrigeração" />
           </Field>

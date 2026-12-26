@@ -113,6 +113,32 @@ export async function setPlatformAdminAction(formData: FormData): Promise<void> 
   revalidatePath("/admin/usuarios");
 }
 
+export async function markCommissionPaidAction(formData: FormData): Promise<void> {
+  const admin = await requirePlatformAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const commission = await one<{ tenant_id: string; amount_cents: number; status: string }>(
+    "select tenant_id, amount_cents, status from referral_commissions where id = $1",
+    [id],
+  );
+  if (!commission || commission.status !== "pendente") return;
+
+  await rows(
+    "update referral_commissions set status = 'pago', paid_at = now() where id = $1 and status = 'pendente'",
+    [id],
+  );
+  await logActivity({
+    tenantId: commission.tenant_id,
+    userId: admin.id,
+    action: "marcou como paga a comissão de",
+    entity: "divulgação",
+    entityId: id,
+    detail: `R$ ${(Number(commission.amount_cents) / 100).toFixed(2)}`,
+  });
+  revalidatePath("/admin");
+  revalidatePath("/app/divulgacao");
+}
+
 export async function toggleTenantAdminNoteAction(formData: FormData): Promise<void> {
   const admin = await requirePlatformAdmin();
   const tenantId = String(formData.get("id") ?? "");

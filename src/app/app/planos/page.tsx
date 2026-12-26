@@ -1,10 +1,11 @@
-import { Alert, Badge, Card, Icon, PageHeader } from "@/components/ui";
+import { Alert, Badge, ButtonLink, Card, Icon, PageHeader } from "@/components/ui";
 import { InlineForm } from "@/components/inline-form";
 import { requestPlanChangeAction, startCheckoutAction } from "@/app/app/planos/actions";
 import { requireApp } from "@/lib/access";
 import { one, rows } from "@/lib/db";
 import { brl, dateBR } from "@/lib/format";
 import { asaasConfigured, webhookSecretConfigured } from "@/lib/asaas";
+import { REFERRAL_PERCENT } from "@/lib/referrals";
 import { FEATURE_LABEL, PLAN_LABEL, SUBSCRIPTION_LABEL, type Feature } from "@/lib/permissions";
 import type { Plan, PlanCode } from "@/lib/types";
 
@@ -196,6 +197,26 @@ export default async function PlanosAssinaturaPage({
           </li>
         </ul>
       </Card>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand/15 bg-brand-soft/60 p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface text-brand shadow-soft">
+            <Icon name="gift" className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="font-display text-sm font-semibold text-ink">
+              Indique e ganhe {REFERRAL_PERCENT}%
+            </h2>
+            <p className="mt-1 max-w-xl text-sm text-muted">
+              Gere seu link de divulgação e receba comissão por cada mensalidade paga por quem você
+              indicar.
+            </p>
+          </div>
+        </div>
+        <ButtonLink href="/app/divulgacao" variant="outline" size="sm">
+          Gerar meu link
+        </ButtonLink>
+      </div>
     </>
   );
 }

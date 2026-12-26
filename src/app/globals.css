@@ -1,28 +1,37 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0b1b33;
-  --color-ink-soft: #16294a;
-  --color-brand: #2563eb;
-  --color-brand-dark: #1d4ed8;
-  --color-brand-soft: #eef4ff;
-  --color-canvas: #f5f7fb;
+  /* ServiFlow design tokens: deep petrol ink, emerald-teal brand, saffron accent. */
+  --color-ink: #0a2228;
+  --color-ink-soft: #12333b;
+  --color-brand: #0f7a63;
+  --color-brand-dark: #0b5e4c;
+  --color-brand-soft: #e2f3ee;
+  --color-accent: #e0862a;
+  --color-accent-soft: #fdf1e2;
+  --color-canvas: #f2f5f3;
   --color-surface: #ffffff;
-  --color-line: #e3e8f1;
-  --color-muted: #64748b;
-  --color-success: #0f9d58;
-  --color-success-soft: #e8f7ef;
-  --color-warning: #b45309;
-  --color-warning-soft: #fff5e6;
-  --color-danger: #dc2626;
-  --color-danger-soft: #fdecec;
-  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --color-line: #dee7e3;
+  --color-muted: #5b6b69;
+  --color-success: #12805c;
+  --color-success-soft: #e4f4ec;
+  --color-warning: #a85b0a;
+  --color-warning-soft: #fdf2e2;
+  --color-danger: #c93a33;
+  --color-danger-soft: #fdecea;
+  --font-sans:
+    var(--font-manrope), ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-display:
+    var(--font-sora), var(--font-manrope), ui-sans-serif, system-ui, "Segoe UI", Roboto,
+    sans-serif;
   --radius-xl2: 1.25rem;
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
   body {
     background-color: var(--color-canvas);
@@ -34,8 +43,13 @@
   h2,
   h3,
   h4 {
-    letter-spacing: -0.02em;
-    font-weight: 650;
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+    font-weight: 600;
+  }
+  ::selection {
+    background: var(--color-brand);
+    color: #fff;
   }
   /* Implicit grid tracks must be able to shrink on small screens. */
   .grid {
@@ -52,18 +66,36 @@
     background: var(--color-surface);
     border: 1px solid var(--color-line);
     border-radius: 1rem;
-    box-shadow: 0 1px 2px rgba(11, 27, 51, 0.04);
+    box-shadow:
+      0 1px 0 rgba(10, 34, 40, 0.02),
+      0 18px 40px -32px rgba(10, 34, 40, 0.35);
   }
   .shadow-soft {
-    box-shadow: 0 8px 24px -12px rgba(11, 27, 51, 0.18);
+    box-shadow: 0 18px 44px -24px rgba(10, 34, 40, 0.35);
+  }
+  .flow-grid {
+    background-image: radial-gradient(rgba(15, 122, 99, 0.16) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
   .scroll-thin::-webkit-scrollbar {
     height: 8px;
     width: 8px;
   }
   .scroll-thin::-webkit-scrollbar-thumb {
-    background: #cfd8e6;
+    background: #c6d5cf;
     border-radius: 999px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

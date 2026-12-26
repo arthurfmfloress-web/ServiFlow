@@ -2,6 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { one, rows } from "@/lib/db";
 import { logActivity } from "@/lib/activity";
+import { planPriceCents, recordReferralCommission } from "@/lib/referrals";
 
 type WebhookBody = {
   event_id?: string;
@@ -75,6 +76,18 @@ export async function POST(request: Request) {
     entityId: body.tenant_id,
     detail: `${tenant.name}: ${body.status}`,
   });
+
+  // Referral commission when a payment becomes active (15% of the monthly fee).
+  if (body.status === "active") {
+    const planCode = body.plan_code ?? tenant.plan_code;
+    const baseCents = await planPriceCents(planCode);
+    await recordReferralCommission({
+      referredTenantId: body.tenant_id,
+      planCode,
+      baseCents,
+      providerRef: `payments:${body.event_id}`,
+    }).catch((error) => console.error("[payments] falha ao registrar comissão", error));
+  }
 
   return NextResponse.json({ received: true });
 }

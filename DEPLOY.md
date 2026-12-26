@@ -103,8 +103,11 @@ Se o plano não mudar, veja **Vercel → Deployments → Functions → Logs** e 
    - Guarde a senha do banco.
 2. Espere o projeto ficar verde (uns 2 minutos).
 3. **Project Settings → Database → Connection string** → aba **Connection pooling** → modo
-   **Session** (porta 5432). Copie a URL `postgresql://postgres.<ref>:...@...pooler.supabase.com:5432/postgres`.
+   **Transaction** (porta 5432 trocada para 6543). Copie a URL `postgresql://postgres.<ref>:...@...pooler.supabase.com:6543/postgres`.
    - O pooler funciona em IPv4 e é o recomendado para a Vercel.
+   - Se a URL estiver com `:5432` num host `*.pooler.supabase.com`, o app troca a porta para
+     `6543` sozinho. O modo Session tem limite de 15 conexões e causa erro 500 com várias
+     funções serverless. Use `DATABASE_POOL_MODE=session` só se quiser manter o modo Session.
    - Troque `[YOUR-PASSWORD]` pela senha do passo 1.
 4. (Opcional) **SQL Editor** → cole `supabase/schema.sql` → **Run**. O app também cria as tabelas
    no primeiro acesso.
@@ -144,7 +147,8 @@ Se o plano não mudar, veja **Vercel → Deployments → Functions → Logs** e 
 | `ASAAS_WEBHOOK_TOKEN` | para cobrar | valida a notificação de pagamento |
 | `ASAAS_API_URL` | opcional | `https://api-sandbox.asaas.com/v3` para testes |
 | `NEXT_PUBLIC_SITE_URL` | recomendada | URL pública para retorno e webhook |
-| `PG_POOL_MAX` | opcional | conexões por instância (padrão 5) |
+| `PG_POOL_MAX` | opcional | conexões por instância (padrão 1) |
+| `DATABASE_POOL_MODE` | opcional | `session` mantém a porta 5432 da URL do Supabase |
 | `PAYMENT_WEBHOOK_SECRET` | opcional | webhook genérico `/api/webhooks/payments` |
 | `WHATSAPP_ACCESS_TOKEN` | opcional | token da WhatsApp Business Cloud API (Meta) |
 | `WHATSAPP_PHONE_NUMBER_ID` | opcional | ID do número de WhatsApp Business |

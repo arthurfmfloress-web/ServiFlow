@@ -14,7 +14,21 @@ export interface DbDriver {
 const SCHEMA_VERSION = "6";
 const LOCK_KEY = 9153301;
 
-const connectionString = (process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "").trim();
+const rawConnectionString = (process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "").trim();
+
+/**
+ * Supabase caps the Session pooler at 15 clients per project. Vercel runs many serverless
+ * instances, so use the Transaction pooler (port 6543) for Supabase pooler URLs.
+ * Set DATABASE_POOL_MODE=session to keep the original port.
+ */
+function resolveConnectionString(raw: string): string {
+  if (!raw) return raw;
+  const mode = (process.env.DATABASE_POOL_MODE ?? "").trim().toLowerCase();
+  if (mode === "session") return raw;
+  return raw.replace(/(\.pooler\.supabase\.com):5432(?=[/?#]|$)/i, "$1:6543");
+}
+
+const connectionString = resolveConnectionString(rawConnectionString);
 const isProduction = process.env.NODE_ENV === "production";
 
 const globalForDb = globalThis as unknown as { __sfDb?: Promise<DbDriver> };
@@ -39,12 +53,6 @@ async function prepare(driver: DbDriver): Promise<void> {
   }
 
   if (version !== SCHEMA_VERSION) {
-    await driver.exec(SCHEMA_SQL);
-    await driver.query(
-      `insert into _serviflow_meta (key, value) values ('schema_version', $1)
-       on conflict (key) do update set value = excluded.value`,
-      [SCHEMA_VERSION],
-    );
     // Plan copy follows the current version, but only when the admin did not edit the plan.
     const previousFeatures: Record<string, string[][]> = {
       inicial: [
@@ -102,15 +110,48 @@ async function prepare(driver: DbDriver): Promise<void> {
         ],
       ],
     };
-    for (const plan of PLAN_SEED) {
-      const variants = previousFeatures[plan.code];
-      if (!variants) continue;
-      for (const oldFeatures of variants) {
-        await driver.query(
-          `update plans set features = $1::jsonb where code = $2 and features = $3::jsonb`,
-          [JSON.stringify(plan.features), plan.code, JSON.stringify(oldFeatures)],
+
+    // Everything runs in one transaction, so the advisory lock works on the transaction
+    // pooler and only one serverless instance migrates at a time.
+    await driver.exec("begin");
+    try {
+      await driver.query("select pg_advisory_xact_lock($1::bigint)", [LOCK_KEY]);
+
+      // Another instance may have finished the migration while this one waited for the lock.
+      // to_regclass returns null instead of failing when the meta table does not exist yet,
+      // which would abort the transaction.
+      const exists = await driver.query<{ present: boolean }>(
+        "select to_regclass('_serviflow_meta') is not null as present",
+      );
+      let migratedVersion: string | null = null;
+      if (exists[0]?.present) {
+        const current = await driver.query<{ value: string }>(
+          "select value from _serviflow_meta where key = 'schema_version'",
         );
+        migratedVersion = current[0]?.value ?? null;
       }
+      if (migratedVersion !== SCHEMA_VERSION) {
+        await driver.exec(SCHEMA_SQL);
+        await driver.query(
+          `insert into _serviflow_meta (key, value) values ('schema_version', $1)
+           on conflict (key) do update set value = excluded.value`,
+          [SCHEMA_VERSION],
+        );
+        for (const plan of PLAN_SEED) {
+          const variants = previousFeatures[plan.code];
+          if (!variants) continue;
+          for (const oldFeatures of variants) {
+            await driver.query(
+              `update plans set features = $1::jsonb where code = $2 and features = $3::jsonb`,
+              [JSON.stringify(plan.features), plan.code, JSON.stringify(oldFeatures)],
+            );
+          }
+        }
+      }
+      await driver.exec("commit");
+    } catch (error) {
+      await driver.exec("rollback").catch(() => undefined);
+      throw error;
     }
   }
 
@@ -135,7 +176,8 @@ async function createPostgresDriver(): Promise<DbDriver> {
   const local = /localhost|127\.0\.0\.1/.test(connectionString);
   const pool = new pg.Pool({
     connectionString,
-    // Serverless functions share a small session pool on Supabase, so keep one connection per instance.
+    // One connection per serverless instance. The transaction pooler shares backend
+    // connections, so this does not limit other instances.
     max: Math.max(1, Number(process.env.PG_POOL_MAX ?? 1)),
     connectionTimeoutMillis: 15000,
     idleTimeoutMillis: 5000,
@@ -153,10 +195,8 @@ async function createPostgresDriver(): Promise<DbDriver> {
     },
   };
 
-  // One migration at a time, even with several serverless instances starting together.
   const client = await pool.connect();
   try {
-    await client.query("select pg_advisory_lock($1::bigint)", [LOCK_KEY]);
     const migration: DbDriver = {
       async query<T>(sql: string, values: unknown[] = []) {
         const result = await client.query(sql, params(values) as never[]);
@@ -168,7 +208,6 @@ async function createPostgresDriver(): Promise<DbDriver> {
     };
     await prepare(migration);
   } finally {
-    await client.query("select pg_advisory_unlock($1::bigint)", [LOCK_KEY]).catch(() => undefined);
     client.release();
   }
 

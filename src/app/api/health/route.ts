@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { one } from "@/lib/db";
+import { one, poolMode } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -14,13 +14,14 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       driver,
+      pool: poolMode(),
       schema: result?.version ?? null,
       tenants: Number(result?.tenants ?? 0),
     });
   } catch (error) {
     console.error("[ServiFlow] health check failed", error);
     return NextResponse.json(
-      { ok: false, driver, error: error instanceof Error ? error.message : "erro desconhecido" },
+      { ok: false, driver, pool: poolMode(), error: error instanceof Error ? error.message : "erro desconhecido" },
       { status: 500 },
     );
   }

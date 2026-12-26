@@ -31,6 +31,14 @@ function resolveConnectionString(raw: string): string {
 const connectionString = resolveConnectionString(rawConnectionString);
 const isProduction = process.env.NODE_ENV === "production";
 
+/** Tells which connection mode is in use. Shown by /api/health. */
+export function poolMode(): "transaction" | "session" | "direct" | "embedded" {
+  if (!rawConnectionString) return "embedded";
+  if (/\.pooler\.supabase\.com:6543(?=[/?#]|$)/i.test(connectionString)) return "transaction";
+  if (/\.pooler\.supabase\.com/i.test(connectionString)) return "session";
+  return "direct";
+}
+
 const globalForDb = globalThis as unknown as { __sfDb?: Promise<DbDriver> };
 
 function params(value: unknown[] = []): unknown[] {

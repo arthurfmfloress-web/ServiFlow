@@ -135,9 +135,11 @@ async function createPostgresDriver(): Promise<DbDriver> {
   const local = /localhost|127\.0\.0\.1/.test(connectionString);
   const pool = new pg.Pool({
     connectionString,
-    max: Number(process.env.PG_POOL_MAX ?? 5),
+    // Serverless functions share a small session pool on Supabase, so keep one connection per instance.
+    max: Math.max(1, Number(process.env.PG_POOL_MAX ?? 1)),
     connectionTimeoutMillis: 15000,
-    idleTimeoutMillis: 20000,
+    idleTimeoutMillis: 5000,
+    allowExitOnIdle: true,
     ssl: local ? undefined : { rejectUnauthorized: false },
   });
 
@@ -210,17 +212,21 @@ async function createEmbeddedDriver(): Promise<DbDriver> {
 
 export function db(): Promise<DbDriver> {
   if (!globalForDb.__sfDb) {
-    if (connectionString) {
-      globalForDb.__sfDb = createPostgresDriver();
-    } else if (isProduction) {
-      globalForDb.__sfDb = Promise.reject(
-        new Error(
-          "DATABASE_URL não configurada. Defina a URL do Postgres (Supabase) nas variáveis da Vercel.",
-        ),
-      );
-    } else {
-      globalForDb.__sfDb = createEmbeddedDriver();
-    }
+    const created = connectionString
+      ? createPostgresDriver()
+      : isProduction
+        ? Promise.reject(
+            new Error(
+              "DATABASE_URL não configurada. Defina a URL do Postgres (Supabase) nas variáveis da Vercel.",
+            ),
+          )
+        : createEmbeddedDriver();
+    // Drop a failed connection attempt so the next request can try again instead of
+    // keeping this instance broken until it is recycled.
+    globalForDb.__sfDb = created.catch((error) => {
+      globalForDb.__sfDb = undefined;
+      throw error;
+    });
   }
   return globalForDb.__sfDb;
 }

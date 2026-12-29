@@ -273,3 +273,33 @@ create table if not exists contact_messages (
   created_at timestamptz not null default now()
 );
 
+-- v6: referral program (indique e ganhe 15% da mensalidade).
+alter table tenants add column if not exists referral_code text;
+alter table tenants add column if not exists referred_by_tenant_id uuid references tenants(id) on delete set null;
+alter table tenants add column if not exists referred_at timestamptz;
+create unique index if not exists tenants_referral_code_key on tenants (referral_code) where referral_code is not null;
+
+create table if not exists referral_clicks (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  code text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists referral_clicks_tenant_idx on referral_clicks (tenant_id, created_at desc);
+
+create table if not exists referral_commissions (
+  id uuid primary key,
+  tenant_id uuid not null references tenants(id) on delete cascade,
+  referred_tenant_id uuid not null references tenants(id) on delete cascade,
+  plan_code text,
+  base_cents integer not null default 0,
+  percent integer not null default 15,
+  amount_cents integer not null default 0,
+  provider_ref text not null,
+  status text not null default 'pendente' check (status in ('pendente','pago','cancelado')),
+  created_at timestamptz not null default now(),
+  paid_at timestamptz
+);
+create unique index if not exists referral_commissions_ref_key on referral_commissions (provider_ref);
+create index if not exists referral_commissions_tenant_idx on referral_commissions (tenant_id, created_at desc);
+

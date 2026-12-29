@@ -6,7 +6,8 @@ import { planLimits } from "@/lib/permissions";
 export const dynamic = "force-dynamic";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+  // The feed URL ends in .ics (Google Calendar needs the extension), so strip it before lookup.
+  const token = (await params).token?.replace(/\.ics$/i, "");
   if (!token || !/^[a-z0-9]{24,}$/i.test(token)) {
     return NextResponse.json({ error: "Calendário não encontrado." }, { status: 404 });
   }

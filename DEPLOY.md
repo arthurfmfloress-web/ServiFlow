@@ -117,7 +117,7 @@ Se o plano não mudar, veja **Vercel → Deployments → Functions → Logs** e 
 ### Conferir
 
 1. `https://SEU-PROJETO.vercel.app/api/health` deve mostrar
-   `{"ok":true,"driver":"postgres","schema":"1",...}`.
+   `{"ok":true,"driver":"postgres","pool":"transaction","schema":"6",...}`.
    `driver: embedded` significa que `DATABASE_URL` não chegou na Vercel.
 2. Crie o administrador da plataforma no banco da nuvem:
 

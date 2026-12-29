@@ -6,7 +6,7 @@
 do $$
 declare t text;
 begin
-  foreach t in array array['clients','quotes','services','service_events','appointments','finance_entries','activity_log','subscription_events']
+  foreach t in array array['clients','quotes','services','service_events','appointments','finance_entries','activity_log','subscription_events','materials','stock_movements','contracts','invoices','referral_clicks','referral_commissions']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists %I on %I', t || '_tenant_isolation', t);

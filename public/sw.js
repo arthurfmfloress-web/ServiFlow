@@ -1,6 +1,6 @@
 /* ServiFlow service worker: offline page and static cache. */
-const CACHE = "serviflow-v1";
-const PRECACHE = ["/offline", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "serviflow-v2";
+const PRECACHE = ["/offline", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

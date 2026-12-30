@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { InstallAppButton } from "@/components/pwa";
 import { ButtonLink, Logo } from "@/components/ui";
 import { CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 
@@ -27,6 +28,9 @@ export function SiteHeader() {
           </Link>
         </nav>
         <div className="flex items-center gap-2">
+          <div className="hidden sm:block">
+            <InstallAppButton />
+          </div>
           <ButtonLink href="/login" variant="ghost" size="sm">
             Entrar
           </ButtonLink>

@@ -129,6 +129,16 @@ export const teamMemberSchema = z.object({
   role: z.enum(["admin", "member"]),
 });
 
+export const serviceCatalogSchema = z.object({
+  name: z.string().trim().min(2, "Informe o nome do serviço.").max(160),
+  description: z.string().trim().max(1000).optional(),
+  product_cost_cents: z.number().int().min(0, "Informe um valor do produto válido."),
+  labor_percent: z
+    .number()
+    .min(0, "O percentual de mão de obra não pode ser negativo.")
+    .max(1000, "Informe um percentual de mão de obra de até 1000%."),
+});
+
 export type FormState = { error?: string; success?: string } | null;
 
 export function firstError(error: z.ZodError): string {

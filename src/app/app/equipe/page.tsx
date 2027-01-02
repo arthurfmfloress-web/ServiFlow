@@ -11,12 +11,12 @@ import {
 import { requireApp } from "@/lib/access";
 import { rows } from "@/lib/db";
 import { dateBR, dateTimeBR } from "@/lib/format";
-import { PLAN_LABEL, planLimits } from "@/lib/permissions";
+import { PLAN_LABEL, planLimits, roleLabel } from "@/lib/permissions";
 
-const ROLE_LABEL: Record<string, string> = {
-  owner: "Proprietário",
-  admin: "Administrador",
-  member: "Membro",
+const ROLE_TONE: Record<string, "brand" | "success" | "neutral"> = {
+  owner: "brand",
+  admin: "success",
+  member: "neutral",
 };
 
 export default async function EquipePage() {
@@ -38,7 +38,6 @@ export default async function EquipePage() {
 
   const canManage = session.role === "owner";
   const userLimit = planLimits(session.tenant.plan_code).users;
-  const isEmpresarial = session.tenant.plan_code === "empresarial";
   const full = userLimit !== null && members.length >= userLimit;
 
   return (
@@ -79,19 +78,17 @@ export default async function EquipePage() {
                     {member.last_login_at ? ` · último acesso ${dateTimeBR(member.last_login_at)}` : " · nunca acessou"}
                   </p>
                 </div>
-                <Badge tone={member.role === "owner" ? "brand" : "neutral"}>
-                  {ROLE_LABEL[member.role]}
+                <Badge tone={ROLE_TONE[member.role] ?? "neutral"}>
+                  {roleLabel(member.role)}
                 </Badge>
                 {canManage && member.role !== "owner" ? (
                   <div className="flex items-center gap-1.5">
-                    {isEmpresarial || member.role === "admin" ? (
-                      <InlineForm
-                        action={updateMemberRoleAction}
-                        fields={{ id: member.id, role: member.role === "admin" ? "member" : "admin" }}
-                        label={member.role === "admin" ? "Tornar membro" : "Tornar admin"}
-                        variant="ghost"
-                      />
-                    ) : null}
+                    <InlineForm
+                      action={updateMemberRoleAction}
+                      fields={{ id: member.id, role: member.role === "admin" ? "member" : "admin" }}
+                      label={member.role === "admin" ? "Tornar funcionário" : "Tornar gerente"}
+                      variant="ghost"
+                    />
                     <InlineForm
                       action={removeMemberAction}
                       fields={{ id: member.id }}
@@ -138,16 +135,10 @@ export default async function EquipePage() {
                 <Field label="Senha inicial" htmlFor="password" hint="Mínimo de 8 caracteres.">
                   <Input id="password" name="password" type="password" required minLength={8} />
                 </Field>
-                <Field
-                  label="Perfil"
-                  htmlFor="role"
-                  hint={isEmpresarial ? undefined : "O perfil administrador está disponível no plano Empresarial."}
-                >
+                <Field label="Cargo" htmlFor="role" hint="O cargo define o nível de acesso da pessoa.">
                   <Select id="role" name="role" defaultValue="member">
-                    <option value="member">Membro — opera o dia a dia</option>
-                    {isEmpresarial ? (
-                      <option value="admin">Administrador — configurações e exclusões</option>
-                    ) : null}
+                    <option value="member">Funcionário — dia a dia, sem custos nem financeiro</option>
+                    <option value="admin">Gerente — operação, financeiro e relatórios</option>
                   </Select>
                 </Field>
                 <SubmitButton className="w-full">Adicionar usuário</SubmitButton>
@@ -161,12 +152,22 @@ export default async function EquipePage() {
 
           <div className="mt-5 rounded-xl border border-line p-3">
             <p className="flex items-center gap-1.5 text-xs font-medium text-ink">
-              <Icon name="shield" className="h-3.5 w-3.5 text-brand" /> Permissões
+              <Icon name="shield" className="h-3.5 w-3.5 text-brand" /> Níveis de acesso
             </p>
             <ul className="mt-2 space-y-1 text-xs text-muted">
-              <li>Proprietário: acesso total, equipe, configurações e exclusões.</li>
-              <li>Administrador: configurações, exclusões e operação.</li>
-              <li>Membro: clientes, orçamentos, agenda, serviços e financeiro.</li>
+              <li>
+                <strong className="font-medium text-ink">Proprietário:</strong> acesso total, equipe,
+                configurações, planos, divulgação e exclusões.
+              </li>
+              <li>
+                <strong className="font-medium text-ink">Gerente:</strong> clientes, orçamentos, agenda,
+                serviços, catálogo, financeiro, relatórios, estoque, contratos e notas fiscais.
+              </li>
+              <li>
+                <strong className="font-medium text-ink">Funcionário:</strong> clientes, orçamentos,
+                agenda, serviços e catálogo. Vê o preço final dos serviços, sem custos, percentual de
+                mão de obra ou financeiro.
+              </li>
             </ul>
           </div>
         </Card>

@@ -13,14 +13,13 @@ import { STATUS_TONE, roleCanAccess } from "@/lib/permissions";
 
 export default async function DashboardPage() {
   const session = await requireApp();
-  const [data, actions, onboarding] = await Promise.all([
-    getDashboard(session.tenant.id),
-    getActionCenter(session.tenant.id),
-    getOnboarding(session.tenant.id),
-  ]);
-
   const canSeeFinance = roleCanAccess(session.role, "financeiro");
   const canSeePlans = roleCanAccess(session.role, "planos");
+  const [data, actions, onboarding] = await Promise.all([
+    getDashboard(session.tenant.id, canSeeFinance),
+    getActionCenter(session.tenant.id, canSeeFinance),
+    getOnboarding(session.tenant.id, canSeeFinance),
+  ]);
 
   const trialEnds = session.tenant.trial_ends_at ? new Date(session.tenant.trial_ends_at) : null;
   const trialDays = trialEnds

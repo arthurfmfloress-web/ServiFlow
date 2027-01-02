@@ -30,7 +30,7 @@ function advanceDate(iso: string, frequency: string): string {
 }
 
 export async function createContractAction(_state: FormState, formData: FormData): Promise<FormState> {
-  const session = await requireApp();
+  const session = await requireApp("contratos");
   const input = { ...formObject(formData), amount_cents: parseMoneyToCents(formData.get("amount")) };
   const parsed = contractSchema.safeParse(input);
   if (!parsed.success) return { error: firstError(parsed.error) };
@@ -84,7 +84,7 @@ export async function createContractAction(_state: FormState, formData: FormData
 }
 
 export async function generateContractChargeAction(formData: FormData): Promise<void> {
-  const session = await requireApp();
+  const session = await requireApp("contratos");
   const id = String(formData.get("id") ?? "");
 
   const contract = await one<{
@@ -138,7 +138,7 @@ export async function generateContractChargeAction(formData: FormData): Promise<
 }
 
 export async function setContractStatusAction(formData: FormData): Promise<void> {
-  const session = await requireApp();
+  const session = await requireApp("contratos");
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "");
   if (!["ativo", "pausado", "cancelado"].includes(status)) return;
@@ -165,7 +165,7 @@ export async function setContractStatusAction(formData: FormData): Promise<void>
 }
 
 export async function deleteContractAction(formData: FormData): Promise<void> {
-  const session = await requireApp();
+  const session = await requireApp("contratos");
   const id = String(formData.get("id") ?? "");
   const contract = await one<{ name: string }>(
     "select name from contracts where id = $1 and tenant_id = $2",

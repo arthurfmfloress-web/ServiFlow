@@ -17,10 +17,17 @@ export default async function EditarOrcamentoPage({ params }: { params: Promise<
   ]);
   if (!quote) notFound();
 
-  const clients = await rows<{ id: string; name: string }>(
-    "select id, name from clients where tenant_id = $1 order by name asc",
-    [session.tenant.id],
-  );
+  const [clients, catalog] = await Promise.all([
+    rows<{ id: string; name: string }>(
+      "select id, name from clients where tenant_id = $1 order by name asc",
+      [session.tenant.id],
+    ),
+    // Só o preço final vai para o formulário. Custos e percentual ficam fora.
+    rows<{ id: string; name: string; description: string | null; price_cents: number }>(
+      "select id, name, description, price_cents from service_catalog where tenant_id = $1 order by name asc",
+      [session.tenant.id],
+    ),
+  ]);
   const action = updateQuoteAction.bind(null, quote.id);
 
   return (
@@ -34,7 +41,13 @@ export default async function EditarOrcamentoPage({ params }: { params: Promise<
           </Link>
         }
       />
-      <QuoteForm action={action} clients={clients} quote={quote} submitLabel="Salvar alterações" />
+      <QuoteForm
+        action={action}
+        clients={clients}
+        catalog={catalog}
+        quote={quote}
+        submitLabel="Salvar alterações"
+      />
     </>
   );
 }

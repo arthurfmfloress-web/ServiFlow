@@ -12,10 +12,17 @@ export default async function NovoOrcamentoPage({
 }) {
   const session = await requireApp("orcamentos");
   const params = await searchParams;
-  const clients = await rows<{ id: string; name: string }>(
-    "select id, name from clients where tenant_id = $1 order by name asc",
-    [session.tenant.id],
-  );
+  const [clients, catalog] = await Promise.all([
+    rows<{ id: string; name: string }>(
+      "select id, name from clients where tenant_id = $1 order by name asc",
+      [session.tenant.id],
+    ),
+    // Só o preço final vai para o formulário. Custos e percentual ficam fora.
+    rows<{ id: string; name: string; description: string | null; price_cents: number }>(
+      "select id, name, description, price_cents from service_catalog where tenant_id = $1 order by name asc",
+      [session.tenant.id],
+    ),
+  ]);
 
   return (
     <>
@@ -41,6 +48,7 @@ export default async function NovoOrcamentoPage({
       <QuoteForm
         action={createQuoteAction}
         clients={clients}
+        catalog={catalog}
         defaults={{ clientId: params.cliente }}
         submitLabel="Criar orçamento"
       />

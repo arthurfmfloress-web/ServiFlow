@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { ActionForm } from "@/components/action-form";
 import { SubmitButton } from "@/components/submit-button";
 import { Card, Field, Input, Select, Textarea } from "@/components/ui";
@@ -6,15 +9,24 @@ import { centsToInput } from "@/lib/format";
 import { QUOTE_STATUS_LABEL } from "@/lib/types";
 import type { FormState } from "@/lib/validation";
 
+export type QuoteCatalogItem = {
+  id: string;
+  name: string;
+  description: string | null;
+  price_cents: number;
+};
+
 export function QuoteForm({
   action,
   clients,
+  catalog = [],
   quote,
   defaults,
   submitLabel,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   clients: Array<{ id: string; name: string }>;
+  catalog?: QuoteCatalogItem[];
   quote?: {
     client_id: string;
     service_name: string;
@@ -27,6 +39,18 @@ export function QuoteForm({
   defaults?: { clientId?: string };
   submitLabel: string;
 }) {
+  const [serviceName, setServiceName] = useState(quote?.service_name ?? "");
+  const [description, setDescription] = useState(quote?.description ?? "");
+  const [amount, setAmount] = useState(quote ? centsToInput(quote.amount_cents) : "");
+
+  function useCatalogService(id: string) {
+    const item = catalog.find((service) => service.id === id);
+    if (!item) return;
+    setServiceName(item.name);
+    setDescription(item.description ?? "");
+    setAmount(centsToInput(item.price_cents));
+  }
+
   return (
     <ActionForm action={action}>
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
@@ -49,13 +73,36 @@ export function QuoteForm({
                 </Select>
               </Field>
             </div>
+            {catalog.length > 0 ? (
+              <div className="sm:col-span-2">
+                <Field
+                  label="Usar serviço do catálogo"
+                  htmlFor="catalog_service"
+                  hint="Escolha um serviço do catálogo para preencher nome, descrição e valor com o preço final. Você pode editar depois."
+                >
+                  <Select
+                    id="catalog_service"
+                    onChange={(event) => useCatalogService(event.target.value)}
+                    defaultValue=""
+                  >
+                    <option value="">Preencher manualmente</option>
+                    {catalog.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+            ) : null}
             <div className="sm:col-span-2">
               <Field label="Serviço solicitado *" htmlFor="service_name">
                 <Input
                   id="service_name"
                   name="service_name"
                   required
-                  defaultValue={quote?.service_name ?? ""}
+                  value={serviceName}
+                  onChange={(event) => setServiceName(event.target.value)}
                   placeholder="Ex.: Instalação de ar-condicionado 12.000 BTUs"
                 />
               </Field>
@@ -65,7 +112,8 @@ export function QuoteForm({
                 <Textarea
                   id="description"
                   name="description"
-                  defaultValue={quote?.description ?? ""}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
                   placeholder="Escopo, materiais inclusos, prazo de execução"
                 />
               </Field>
@@ -76,7 +124,8 @@ export function QuoteForm({
                 name="amount"
                 required
                 inputMode="decimal"
-                defaultValue={quote ? centsToInput(quote.amount_cents) : ""}
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
                 placeholder="0,00"
               />
             </Field>

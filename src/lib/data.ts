@@ -41,7 +41,7 @@ export type DashboardData = {
   }>;
 };
 
-export async function getDashboard(tenantId: string): Promise<DashboardData> {
+export async function getDashboard(tenantId: string, includeFinance = true): Promise<DashboardData> {
   const [revenue, clients, quotesPending, scheduled, completed, conversion] = await Promise.all([
     one<{ total: number }>(
       `select coalesce(sum(amount_cents),0)::int as total from finance_entries
@@ -77,15 +77,17 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
     ),
   ]);
 
-  const revenueRows = await rows<{ month: string; cents: number }>(
-    `select to_char(paid_at at time zone 'America/Sao_Paulo','YYYY-MM') as month,
-            coalesce(sum(amount_cents),0)::int as cents
-       from finance_entries
-      where tenant_id = $1 and type = 'receita' and status = 'pago'
-        and paid_at >= date_trunc('month', now()) - interval '5 months'
-      group by 1`,
-    [tenantId],
-  );
+  const revenueRows = includeFinance
+    ? await rows<{ month: string; cents: number }>(
+        `select to_char(paid_at at time zone 'America/Sao_Paulo','YYYY-MM') as month,
+                coalesce(sum(amount_cents),0)::int as cents
+           from finance_entries
+          where tenant_id = $1 and type = 'receita' and status = 'pago'
+            and paid_at >= date_trunc('month', now()) - interval '5 months'
+          group by 1`,
+        [tenantId],
+      )
+    : [];
 
   const performanceRows = await rows<{ month: string; completed: number }>(
     `select to_char(completed_at at time zone 'America/Sao_Paulo','YYYY-MM') as month,
@@ -111,6 +113,8 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
     [tenantId],
   );
 
+  // O funcionário vê só atividades operacionais. Financeiro, equipe, planos e
+  // configurações ficam fora do feed para não vazar valores nem dados internos.
   const recentActivity = await rows<{
     id: string;
     action: string;
@@ -122,8 +126,9 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
     `select al.id, al.action, al.entity, al.detail, al.created_at, u.name as user_name
        from activity_log al left join users u on u.id = al.user_id
       where al.tenant_id = $1
+        and ($2::boolean or al.entity in ('cliente','orçamento','serviço','agendamento','serviço do catálogo'))
       order by al.created_at desc limit 8`,
-    [tenantId],
+    [tenantId, includeFinance],
   );
 
   const keys = monthKeys();
@@ -134,7 +139,7 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
   const decided = Number(conversion?.decided ?? 0);
 
   return {
-    revenueCents: Number(revenue?.total ?? 0),
+    revenueCents: includeFinance ? Number(revenue?.total ?? 0) : 0,
     clientCount: Number(clients?.total ?? 0),
     pendingQuotes: Number(quotesPending?.total ?? 0),
     scheduledServices: Number(scheduled?.total ?? 0),
@@ -142,7 +147,9 @@ export async function getDashboard(tenantId: string): Promise<DashboardData> {
     conversionRate: decided > 0 ? Math.round((approved / decided) * 100) : 0,
     approvedCount: approved,
     decidedCount: decided,
-    revenueSeries: keys.map((key) => ({ key, cents: revenueMap.get(key) ?? 0 })),
+    revenueSeries: includeFinance
+      ? keys.map((key) => ({ key, cents: revenueMap.get(key) ?? 0 }))
+      : [],
     performanceSeries: keys.map((key) => ({ key, completed: perfMap.get(key) ?? 0 })),
     upcoming: upcoming.map((row) => ({ ...row, starts_at: String(row.starts_at) })),
     recentActivity: recentActivity.map((row) => ({ ...row, created_at: String(row.created_at) })),

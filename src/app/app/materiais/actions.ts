@@ -17,7 +17,7 @@ function parseQuantity(input: FormDataEntryValue | null): number {
 }
 
 export async function createMaterialAction(_state: FormState, formData: FormData): Promise<FormState> {
-  const session = await requireApp();
+  const session = await requireApp("materiais");
   const name = String(formData.get("name") ?? "").trim();
   const unit = String(formData.get("unit") ?? "").trim() || "un";
   const quantity = parseQuantity(formData.get("quantity"));
@@ -68,7 +68,7 @@ export async function createMaterialAction(_state: FormState, formData: FormData
 }
 
 export async function moveStockAction(_state: FormState, formData: FormData): Promise<FormState> {
-  const session = await requireApp();
+  const session = await requireApp("materiais");
   const materialId = String(formData.get("material_id") ?? "");
   const kind = String(formData.get("kind") ?? "");
   const quantity = parseQuantity(formData.get("quantity"));
@@ -135,7 +135,7 @@ export async function moveStockAction(_state: FormState, formData: FormData): Pr
 }
 
 export async function deleteMaterialAction(formData: FormData): Promise<void> {
-  const session = await requireApp();
+  const session = await requireApp("materiais");
   const id = String(formData.get("id") ?? "");
   const material = await one<{ name: string }>(
     "select name from materials where id = $1 and tenant_id = $2",

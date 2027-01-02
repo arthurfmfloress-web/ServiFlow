@@ -7,23 +7,17 @@ import { hashPassword, requireRole } from "@/lib/auth";
 import { requireApp } from "@/lib/access";
 import { logActivity } from "@/lib/activity";
 import { firstError, formObject, teamMemberSchema, type FormState } from "@/lib/validation";
-import { PLAN_LABEL, planLimits } from "@/lib/permissions";
+import { PLAN_LABEL, planLimits, roleLabel } from "@/lib/permissions";
 
 export async function createTeamMemberAction(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
   const session = await requireApp("equipe");
-  requireRole(session, ["admin", "owner"]);
+  requireRole(session, ["owner"]);
   const parsed = teamMemberSchema.safeParse(formObject(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };
   const data = parsed.data;
-
-  if (data.role === "admin" && session.tenant.plan_code !== "empresarial") {
-    return {
-      error: "O perfil administrador está disponível apenas no plano Empresarial. Crie o usuário como membro ou faça upgrade em Planos.",
-    };
-  }
 
   const limits = planLimits(session.tenant.plan_code);
   if (limits.users !== null) {
@@ -53,10 +47,10 @@ export async function createTeamMemberAction(
     action: "adicionou",
     entity: "usuário",
     entityId: id,
-    detail: `${data.name} (${data.role})`,
+    detail: `${data.name} (${roleLabel(data.role)})`,
   });
   revalidatePath("/app/equipe");
-  return { success: `Usuário ${data.name} criado. Passe a senha inicial para ele.` };
+  return { success: `Usuário ${data.name} criado como ${roleLabel(data.role)}. Passe a senha inicial para ele.` };
 }
 
 export async function updateMemberRoleAction(formData: FormData): Promise<void> {
@@ -65,7 +59,6 @@ export async function updateMemberRoleAction(formData: FormData): Promise<void> 
   const id = String(formData.get("id") ?? "");
   const role = String(formData.get("role") ?? "");
   if (!["admin", "member"].includes(role)) return;
-  if (role === "admin" && session.tenant.plan_code !== "empresarial") return;
 
   const member = await one<{ name: string; role: string }>(
     "select name, role from users where id = $1 and tenant_id = $2",
@@ -82,10 +75,10 @@ export async function updateMemberRoleAction(formData: FormData): Promise<void> 
   await logActivity({
     tenantId: session.tenant.id,
     userId: session.id,
-    action: "alterou permissão de",
+    action: "alterou o cargo de",
     entity: "usuário",
     entityId: id,
-    detail: `${member.name}: ${role}`,
+    detail: `${member.name}: ${roleLabel(role)}`,
   });
   revalidatePath("/app/equipe");
 }

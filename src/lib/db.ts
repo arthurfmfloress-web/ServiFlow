@@ -2,6 +2,7 @@ import "server-only";
 import path from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { PLAN_SEED, SCHEMA_SQL } from "@/lib/schema";
+import { SCHEMA_V7_SQL } from "@/lib/schema-v7";
 
 type Row = Record<string, unknown>;
 
@@ -11,7 +12,7 @@ export interface DbDriver {
 }
 
 /** Bump this when SCHEMA_SQL changes. New statements must be additive (if not exists). */
-const SCHEMA_VERSION = "6";
+const SCHEMA_VERSION = "7";
 const LOCK_KEY = 9153301;
 
 const rawConnectionString = (process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "").trim();
@@ -140,6 +141,7 @@ async function prepare(driver: DbDriver): Promise<void> {
       }
       if (migratedVersion !== SCHEMA_VERSION) {
         await driver.exec(SCHEMA_SQL);
+        await driver.exec(SCHEMA_V7_SQL);
         await driver.query(
           `insert into _serviflow_meta (key, value) values ('schema_version', $1)
            on conflict (key) do update set value = excluded.value`,

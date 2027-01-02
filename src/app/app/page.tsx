@@ -9,7 +9,7 @@ import { getDashboard } from "@/lib/data";
 import { getActionCenter, getOnboarding } from "@/lib/pendencias";
 import { brl, dateTimeBR } from "@/lib/format";
 import { APPOINTMENT_STATUS_LABEL, type AppointmentStatus } from "@/lib/types";
-import { STATUS_TONE } from "@/lib/permissions";
+import { STATUS_TONE, roleCanAccess } from "@/lib/permissions";
 
 export default async function DashboardPage() {
   const session = await requireApp();
@@ -18,6 +18,9 @@ export default async function DashboardPage() {
     getActionCenter(session.tenant.id),
     getOnboarding(session.tenant.id),
   ]);
+
+  const canSeeFinance = roleCanAccess(session.role, "financeiro");
+  const canSeePlans = roleCanAccess(session.role, "planos");
 
   const trialEnds = session.tenant.trial_ends_at ? new Date(session.tenant.trial_ends_at) : null;
   const trialDays = trialEnds
@@ -49,9 +52,11 @@ export default async function DashboardPage() {
             Período de teste: {trialDays > 0 ? `${trialDays} dia(s) restante(s)` : "encerrado"} no plano{" "}
             {session.tenant.plan_code}. Ative uma assinatura para manter todos os recursos.
           </p>
-          <Link href="/app/planos" className="text-sm font-medium text-brand-dark hover:underline">
-            Ver planos
-          </Link>
+          {canSeePlans ? (
+            <Link href="/app/planos" className="text-sm font-medium text-brand-dark hover:underline">
+              Ver planos
+            </Link>
+          ) : null}
         </div>
       ) : null}
 
@@ -63,13 +68,15 @@ export default async function DashboardPage() {
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Stat
-          label="Faturamento do mês"
-          value={brl(data.revenueCents)}
-          hint="Somente receitas efetivamente recebidas"
-          icon="finance"
-          tone="success"
-        />
+        {canSeeFinance ? (
+          <Stat
+            label="Faturamento do mês"
+            value={brl(data.revenueCents)}
+            hint="Somente receitas efetivamente recebidas"
+            icon="finance"
+            tone="success"
+          />
+        ) : null}
         <Stat label="Clientes cadastrados" value={String(data.clientCount)} hint="Base total da empresa" icon="clients" tone="brand" />
         <Stat label="Orçamentos pendentes" value={String(data.pendingQuotes)} hint="Enviados ou aguardando resposta" icon="quotes" tone="warning" />
         <Stat label="Serviços agendados" value={String(data.scheduledServices)} hint="Agendamentos futuros ativos" icon="calendar" tone="brand" />
@@ -86,18 +93,20 @@ export default async function DashboardPage() {
       <ActionCenter data={actions} />
 
       <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader title="Faturamento" description="Receitas recebidas nos últimos 6 meses" />
-          <div className="p-5">
-            {data.revenueSeries.every((item) => item.cents === 0) ? (
-              <div className="grid h-44 place-items-center text-center text-sm text-muted">
-                Nenhuma receita recebida. Registre pagamentos no módulo Financeiro.
-              </div>
-            ) : (
-              <BarChart format="money" data={data.revenueSeries.map((item) => ({ key: item.key, value: item.cents }))} />
-            )}
-          </div>
-        </Card>
+        {canSeeFinance ? (
+          <Card>
+            <CardHeader title="Faturamento" description="Receitas recebidas nos últimos 6 meses" />
+            <div className="p-5">
+              {data.revenueSeries.every((item) => item.cents === 0) ? (
+                <div className="grid h-44 place-items-center text-center text-sm text-muted">
+                  Nenhuma receita recebida. Registre pagamentos no módulo Financeiro.
+                </div>
+              ) : (
+                <BarChart format="money" data={data.revenueSeries.map((item) => ({ key: item.key, value: item.cents }))} />
+              )}
+            </div>
+          </Card>
+        ) : null}
 
         <Card>
           <CardHeader title="Desempenho mensal" description="Serviços concluídos por mês" />

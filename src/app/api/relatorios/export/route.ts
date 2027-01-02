@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { rows } from "@/lib/db";
-import { planHasFeature } from "@/lib/permissions";
+import { planHasFeature, roleCanAccess } from "@/lib/permissions";
 import { brl, dateBR, dateTimeBR } from "@/lib/format";
 
 function toCsv(headers: string[], data: Array<Array<string | number | null>>): string {
@@ -19,8 +19,11 @@ export async function GET(request: Request) {
   if (!session?.tenant) {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   }
-  if (!planHasFeature(session.tenant.plan_code, "relatorios")) {
-    return NextResponse.json({ error: "Seu plano não inclui relatórios." }, { status: 403 });
+  if (
+    !planHasFeature(session.tenant.plan_code, "relatorios") ||
+    !roleCanAccess(session.role, "relatorios")
+  ) {
+    return NextResponse.json({ error: "Seu perfil não tem acesso a relatórios." }, { status: 403 });
   }
 
   const url = new URL(request.url);

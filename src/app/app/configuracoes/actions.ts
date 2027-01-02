@@ -11,8 +11,8 @@ export async function updateSettingsAction(
   _state: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const session = await requireApp();
-  requireRole(session, ["admin", "owner"]);
+  const session = await requireApp("configuracoes");
+  requireRole(session, ["owner"]);
 
   const parsed = settingsSchema.safeParse(formObject(formData));
   if (!parsed.success) return { error: firstError(parsed.error) };

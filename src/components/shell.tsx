@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Badge, Icon, Logo, cn } from "@/components/ui";
-import type { Feature } from "@/lib/permissions";
-import { PLAN_LABEL } from "@/lib/permissions";
+import type { Feature, Role } from "@/lib/permissions";
+import { PLAN_LABEL, ROLE_LABEL } from "@/lib/permissions";
 import type { PlanCode } from "@/lib/types";
 
 export type NavItem = {
@@ -13,7 +13,10 @@ export type NavItem = {
   label: string;
   icon: string;
   feature?: Feature;
+  roles?: Role[];
 };
+
+const MANAGERS: Role[] = ["owner", "admin"];
 
 const NAV: NavItem[] = [
   { href: "/app", label: "Dashboard", icon: "dashboard" },
@@ -21,14 +24,15 @@ const NAV: NavItem[] = [
   { href: "/app/orcamentos", label: "Orçamentos", icon: "quotes", feature: "orcamentos" },
   { href: "/app/agenda", label: "Agenda", icon: "calendar", feature: "agenda" },
   { href: "/app/servicos", label: "Serviços", icon: "services", feature: "servicos" },
+  { href: "/app/catalogo", label: "Catálogo", icon: "box", feature: "catalogo" },
   { href: "/app/financeiro", label: "Financeiro", icon: "finance", feature: "financeiro" },
-  { href: "/app/materiais", label: "Materiais", icon: "box" },
-  { href: "/app/contratos", label: "Contratos", icon: "repeat" },
-  { href: "/app/notas", label: "Notas fiscais", icon: "invoice" },
+  { href: "/app/materiais", label: "Materiais", icon: "box", roles: MANAGERS },
+  { href: "/app/contratos", label: "Contratos", icon: "repeat", roles: MANAGERS },
+  { href: "/app/notas", label: "Notas fiscais", icon: "invoice", roles: MANAGERS },
   { href: "/app/relatorios", label: "Relatórios", icon: "reports", feature: "relatorios" },
-  { href: "/app/divulgacao", label: "Divulgação", icon: "gift" },
+  { href: "/app/divulgacao", label: "Divulgação", icon: "gift", roles: ["owner"] },
   { href: "/app/equipe", label: "Equipe", icon: "team", feature: "equipe" },
-  { href: "/app/configuracoes", label: "Configurações", icon: "settings" },
+  { href: "/app/configuracoes", label: "Configurações", icon: "settings", roles: ["owner"] },
 ];
 
 const MOBILE_HREFS = ["/app", "/app/orcamentos", "/app/agenda", "/app/servicos"];
@@ -37,7 +41,7 @@ export function AppShell({
   children,
   userName,
   userEmail,
-  userRole,
+  role,
   companyName,
   logoUrl,
   plan,
@@ -47,7 +51,7 @@ export function AppShell({
   children: React.ReactNode;
   userName: string;
   userEmail: string;
-  userRole: string;
+  role: Role;
   companyName: string;
   logoUrl?: string | null;
   plan: PlanCode;
@@ -57,7 +61,11 @@ export function AppShell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const visible = NAV.filter((item) => !item.feature || features.includes(item.feature));
+  const visible = NAV.filter(
+    (item) =>
+      (!item.feature || features.includes(item.feature)) &&
+      (!item.roles || item.roles.includes(role)),
+  );
   const mobileItems = MOBILE_HREFS.map((href) => visible.find((item) => item.href === href)).filter(
     (item): item is NavItem => Boolean(item),
   );
@@ -195,7 +203,7 @@ export function AppShell({
           <Badge tone={plan === "empresarial" ? "brand" : "neutral"}>
             Plano {PLAN_LABEL[plan]}
           </Badge>
-          <span className="hidden text-xs text-muted capitalize sm:block">{userRole}</span>
+          <span className="hidden text-xs text-muted sm:block">{ROLE_LABEL[role]}</span>
         </header>
         <main className="mx-auto w-full max-w-[1200px] px-4 py-6 pb-24 sm:px-6 lg:py-8 lg:pb-8">
           {children}

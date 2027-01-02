@@ -1,28 +1,98 @@
 import { QUOTE_STATUS_LABEL } from "@/lib/types";
 import type { PlanCode } from "@/lib/types";
 
+export type Role = "owner" | "admin" | "member";
+
+/** Cargo exibido na interface: proprietário, gerente ou funcionário. */
+export const ROLE_LABEL: Record<Role, string> = {
+  owner: "Proprietário",
+  admin: "Gerente",
+  member: "Funcionário",
+};
+
+export function roleLabel(role: string): string {
+  return ROLE_LABEL[role as Role] ?? role;
+}
+
+/** Proprietário e gerente veem custos, percentual de mão de obra e financeiro. */
+export function isManager(role: string): boolean {
+  return role === "owner" || role === "admin";
+}
+
 export type Feature =
   | "clientes"
   | "orcamentos"
   | "agenda"
   | "servicos"
+  | "catalogo"
   | "financeiro"
   | "relatorios"
   | "equipe";
 
+/** Todas as áreas internas do app, com ou sem plano. */
+export type Area =
+  | Feature
+  | "dashboard"
+  | "materiais"
+  | "contratos"
+  | "notas"
+  | "divulgacao"
+  | "configuracoes"
+  | "planos";
+
 const PLAN_FEATURES: Record<PlanCode, Feature[]> = {
-  inicial: ["clientes", "orcamentos", "agenda", "servicos", "financeiro", "relatorios"],
-  profissional: ["clientes", "orcamentos", "agenda", "servicos", "financeiro", "relatorios", "equipe"],
+  inicial: ["clientes", "orcamentos", "agenda", "servicos", "catalogo", "financeiro", "relatorios"],
+  profissional: ["clientes", "orcamentos", "agenda", "servicos", "catalogo", "financeiro", "relatorios", "equipe"],
   empresarial: [
     "clientes",
     "orcamentos",
     "agenda",
     "servicos",
+    "catalogo",
     "financeiro",
     "relatorios",
     "equipe",
   ],
 };
+
+/** Áreas que cada cargo pode acessar. Servidor e menu usam a mesma lista. */
+export const ROLE_AREAS: Record<Role, Area[]> = {
+  owner: [
+    "dashboard",
+    "clientes",
+    "orcamentos",
+    "agenda",
+    "servicos",
+    "catalogo",
+    "financeiro",
+    "relatorios",
+    "materiais",
+    "contratos",
+    "notas",
+    "divulgacao",
+    "equipe",
+    "configuracoes",
+    "planos",
+  ],
+  admin: [
+    "dashboard",
+    "clientes",
+    "orcamentos",
+    "agenda",
+    "servicos",
+    "catalogo",
+    "financeiro",
+    "relatorios",
+    "materiais",
+    "contratos",
+    "notas",
+  ],
+  member: ["dashboard", "clientes", "orcamentos", "agenda", "servicos", "catalogo"],
+};
+
+export function roleCanAccess(role: string, area: Area): boolean {
+  return ROLE_AREAS[role as Role]?.includes(area) ?? false;
+}
 
 export function planHasFeature(plan: PlanCode, feature: Feature): boolean {
   return PLAN_FEATURES[plan]?.includes(feature) ?? false;
@@ -33,16 +103,22 @@ export const FEATURE_LABEL: Record<Feature, string> = {
   orcamentos: "Orçamentos",
   agenda: "Agenda",
   servicos: "Serviços",
+  catalogo: "Catálogo de serviços",
   financeiro: "Financeiro",
   relatorios: "Relatórios",
   equipe: "Equipe",
 };
+
+export function isPlanFeature(area: Area): area is Feature {
+  return area in FEATURE_LABEL;
+}
 
 export const FEATURE_MIN_PLAN: Record<Feature, PlanCode> = {
   clientes: "inicial",
   orcamentos: "inicial",
   agenda: "inicial",
   servicos: "inicial",
+  catalogo: "inicial",
   financeiro: "inicial",
   relatorios: "inicial",
   equipe: "profissional",

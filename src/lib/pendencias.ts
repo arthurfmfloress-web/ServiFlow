@@ -25,8 +25,23 @@ export type ActionCenter = {
   };
 };
 
+type ReceivableRow = {
+  id: string;
+  description: string;
+  amount_cents: number;
+  due_date: string | null;
+  days_late: number;
+  client_id: string | null;
+  client_name: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+};
+
 /** Builds the actionable list shown on the dashboard, straight from the database. */
-export async function getActionCenter(tenantId: string): Promise<ActionCenter> {
+export async function getActionCenter(
+  tenantId: string,
+  includeFinance = true,
+): Promise<ActionCenter> {
   const todayRange = dayRange(parseDay(undefined));
   const todayDate = businessToday();
 
@@ -53,27 +68,20 @@ export async function getActionCenter(tenantId: string): Promise<ActionCenter> {
         limit 6`,
       [tenantId, todayDate],
     ),
-    rows<{
-      id: string;
-      description: string;
-      amount_cents: number;
-      due_date: string | null;
-      days_late: number;
-      client_id: string | null;
-      client_name: string | null;
-      phone: string | null;
-      whatsapp: string | null;
-    }>(
-      `select f.id, f.description, f.amount_cents, f.due_date,
-              ($2::date - coalesce(f.due_date, $2::date))::int as days_late,
-              c.id as client_id, c.name as client_name, c.phone, c.whatsapp
-         from finance_entries f left join clients c on c.id = f.client_id
-        where f.tenant_id = $1 and f.type = 'receita' and f.status = 'pendente'
-          and f.due_date is not null and f.due_date <= $2::date + 7
-        order by f.due_date asc
-        limit 6`,
-      [tenantId, todayDate],
-    ),
+    // Sem acesso ao financeiro, nenhuma cobrança é consultada nem devolvida.
+    includeFinance
+      ? rows<ReceivableRow>(
+          `select f.id, f.description, f.amount_cents, f.due_date,
+                  ($2::date - coalesce(f.due_date, $2::date))::int as days_late,
+                  c.id as client_id, c.name as client_name, c.phone, c.whatsapp
+             from finance_entries f left join clients c on c.id = f.client_id
+            where f.tenant_id = $1 and f.type = 'receita' and f.status = 'pendente'
+              and f.due_date is not null and f.due_date <= $2::date + 7
+            order by f.due_date asc
+            limit 6`,
+          [tenantId, todayDate],
+        )
+      : Promise.resolve([] as ReceivableRow[]),
     rows<{
       id: string;
       title: string;
@@ -232,7 +240,10 @@ export type OnboardingStep = {
 };
 
 /** First-run checklist driven by real records, not by a stored flag. */
-export async function getOnboarding(tenantId: string): Promise<{
+export async function getOnboarding(
+  tenantId: string,
+  includeFinance = true,
+): Promise<{
   steps: OnboardingStep[];
   done: number;
   total: number;
@@ -278,14 +289,18 @@ export async function getOnboarding(tenantId: string): Promise<{
       cta: "Agendar",
       done: Number(row.appointments) > 0,
     },
-    {
-      key: "finance",
-      label: "Registre o primeiro pagamento",
-      description: "Só aqui a receita entra no faturamento.",
-      href: "/app/financeiro/novo",
-      cta: "Registrar pagamento",
-      done: Number(row.paid) > 0,
-    },
+    ...(includeFinance
+      ? [
+          {
+            key: "finance",
+            label: "Registre o primeiro pagamento",
+            description: "Só aqui a receita entra no faturamento.",
+            href: "/app/financeiro/novo",
+            cta: "Registrar pagamento",
+            done: Number(row.paid) > 0,
+          },
+        ]
+      : []),
   ];
 
   return { steps, done: steps.filter((step) => step.done).length, total: steps.length };
